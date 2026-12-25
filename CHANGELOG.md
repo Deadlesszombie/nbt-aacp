@@ -67,6 +67,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 - **6WB and its head-up display: Vietnamese street names can be read.** The cluster's own font has only a third of those letters and
   showed `?` for the rest. They now come without the mark it doesn't know: "Đường số 1" is "Đuong sô 1" (found by
   ntstudioads-source, discussion 422): host.
+- **Cluster and head-up display: a street with "ć" no longer shows "c?".** Google Maps on Android Auto sends that letter as two
+  characters, a c and its accent, and the cluster drew the accent alone as `?`. They now go as the one letter they make: car (F10,
+  6WB, streets with č, ć, š, ž and đ). The same in the cluster's lists (song titles, names): host.
 - **One name for each cluster, everywhere: basic, 6WA-extended, 6WA-full and 6WB.** The README shows a photo of each, so you can
   see which one you have.
 
