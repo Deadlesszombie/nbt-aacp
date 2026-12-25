@@ -876,7 +876,13 @@ static void *worker(void *mode)
      * under that name before: srm waits for it to appear in the path space. */
     mark[5] = g_slot;
     for (i = 0; !write_file(MARK, mark); ++i) {
-        if (i == 300) { hlog("hook: no /fs/ram3 after 30 s"); return 0; }
+        if (i == 300) {
+            hlog("hook: no /fs/ram3 after 30 s");
+            /* no crash: the guard's mark of this start would keep the slot off at the next one */
+            snprintf(path, sizeof(path), "%sunproven", g_slotDir);
+            unlink(path);
+            return 0;
+        }
         usleep(100000);
     }
     hlog("hook: worker started (pid %d), /fs/ram3 there after %d.%d s", (int)getpid(), i / 10, i % 10);
