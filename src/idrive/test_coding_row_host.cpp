@@ -29,5 +29,10 @@ int main(){
     check("coding not read",codingRow(none,0),-1);
     none.len=61;
     check("a block too short for it",codingRow(none,b),-1);
+    unsigned char zeros[1000]={0};
+    none.len=1000;
+    check("no coding from the car, iDrive's zeros",codingRow(none,zeros),-1);
+    CodingRow stack ={0x9b3ffc8,0x7f3d2a0,0x1f0c,0,0,0,0x80,0x2c,0x0804,0x7f3d2e8,1,0x7f3d2c0,0x54,0x0805};
+    check("the name's address on a stack",codingRow(stack,b),-1);
     return fails!=0;
 }

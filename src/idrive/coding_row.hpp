@@ -16,10 +16,12 @@ struct CodingRow {
     unsigned short len, pad2;
 };
 
-// 1 the car is coded so, 0 it is not, -1 the coding was not read (as CVACoding::isCodingFeature works it out)
+// 1 the car is coded so, 0 it is not (as CVACoding::isCodingFeature works it out), -1 not known: no row of the table (the
+// search for one goes through the threads' stacks too, where the name's address lies about), or a block the car sent no
+// coding for: iDrive puts 1000 zeros there, and 0 is "no camera"
 inline int codingRow(const CodingRow& r,const unsigned char* data){
     const unsigned at=(unsigned)r.offset+r.first;
-    if(!r.mask||!data||at>=r.len)return -1;
+    if(r.block>>4!=0x300||r.pad||r.pad2||!r.mask||!data||at>=r.len||r.len==1000)return -1;
     unsigned m=r.mask,v=data[at];
     while(!(m&1)){m>>=1;v>>=1;}
     return (v&m)==r.value;
