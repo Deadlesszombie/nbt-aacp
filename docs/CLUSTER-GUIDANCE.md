@@ -135,6 +135,11 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
 - The cluster's MOST address is the one that answers (`0101` in most cars, `0102` in T3GGS' F26 and GeorJon4's F25).
 - `cluster-f15-hud-off` keeps a 6WA on the plain layout, whatever its list and answers say; `cluster-f15-hud` wins over it.
 
+Optional, not car-tested: `cluster-near-only` (content: metres, 300 when empty, 0 for never). An M car's cluster shows its
+Engine / EDC / Steering readout only while the guidance area is off, so with this file a plain 6WA's cluster gets the
+guidance only that near a manoeuvre. The HUD is not changed. Read every 2 s, no restart. "Route guidance active" stays on
+meanwhile; `300 1` also ends it at every far turn, only to compare the two in the car.
+
 ## Options
 
 Files in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/`, read at the start of the service. Create one over SSH with `touch`,

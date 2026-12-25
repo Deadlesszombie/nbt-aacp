@@ -82,6 +82,10 @@ const Setup kSetups[] = {
     { "at0102-6wb", { "--6wb", 0 }, { 0 }, false, false, 0, kElsewhere },
     { "6wa-moody", { "--seconds", "99999", 0 }, { 0 }, false, false, 0, kMoody },
     { "6wa-moves", { "--6wa", 0 }, { 0 }, false, false, 0, kMoves },
+    { "6wa-moves-hudonly", { "--6wa", 0 }, { "cluster-near-only=0", 0 }, false, false, 0, kMoves },
+    { "6wa-moves-near", { "--6wa", 0 }, { "cluster-near-only=300", 0 }, false, false, 0, kMoves },
+    { "6wa-moves-near-over", { "--6wa", 0 }, { "cluster-near-only=300 1", 0 }, false, false, 0, kMoves },
+    { "6wa-near-nostate", { "--6wa", 0 }, { "cluster-near-only=300", 0 }, false, false, 0 },   // no state word: nothing changes
     { "6wa-navsays", { "--seconds", "99999", 0 }, { 0 }, false, false, 0, kNavSays },
 };
 const size_t kSetupCount = sizeof(kSetups) / sizeof(kSetups[0]);
@@ -464,8 +468,9 @@ static void checkStream(const host::Setup& s, const std::string& path, bool shap
     fclose(f);
     check(who + ": ran to the script's end", sawEnd);
     check(who + ": polygons well formed", badPolys == 0);
-    check(who + ": distance and street texts", texts > 100);
-    check(who + ": shown 4 times or more (the start, after no guidance, a stale file and the iDrive navigation), hidden 3 times",
+    const bool hudOnly = !strcmp(s.name, "6wa-moves-hudonly");   // nothing in the cluster: shown once, on the HUD
+    if (!hudOnly) check(who + ": distance and street texts", texts > 100);
+    if (!hudOnly) check(who + ": shown 4 times or more (the start, after no guidance, a stale file and the iDrive navigation), hidden 3 times",
           shows >= 4 && hides >= 3);
     if (shapes) check(who + ": manoeuvres drawn", polys > 100);
     else check(who + ": without the shape files no manoeuvre is drawn", strayPolys == 0);
@@ -503,9 +508,9 @@ static Area15 area15(const std::string& path) {
 // which pairs of a 6WA the arrows went into, in their order: w the wide 0x09 / 0x0A, s the small 0x05 / 0x06, c the colour
 // layout's 0x04 / 0x05; B a 6WB's area shown; how often "guidance active" (52/00 fkt 276) went out; and BMW's bar 0x16
 // sent while the arrows went into the wide pair, and into the small one
-struct Pairs { std::string order; int active, asked01, barWide, barSmall, over, overBmw; };
+struct Pairs { std::string order; int active, asked01, barWide, barSmall, over, overBmw, areaOn, areaOff; };
 static Pairs pairs(const std::string& path) {
-    Pairs r; r.active = r.asked01 = r.barWide = r.barSmall = r.over = r.overBmw = 0;
+    Pairs r; r.active = r.asked01 = r.barWide = r.barSmall = r.over = r.overBmw = r.areaOn = r.areaOff = 0;
     bool bmw = false;
     FILE* f = fopen(path.c_str(), "r");
     if (!f) return r;
@@ -515,6 +520,8 @@ static Pairs pairs(const std::string& path) {
         if (!strncmp(line, "# the iDrive navigation draws", 29)) bmw = true;
         if (!strncmp(line, "276 ", 4) && strstr(line, "52/00: 01")) ++r.active;
         if (!strncmp(line, "276 ", 4) && strstr(line, "52/00: 00")) ++(bmw ? r.overBmw : r.over);
+        if (!strncmp(line, "204 ", 4) && strstr(line, "82/00: 00 01 01")) ++r.areaOn;
+        if (!strncmp(line, "204 ", 4) && strstr(line, "82/00: 00 01 00")) ++r.areaOff;
         if (!strncmp(line, "C01 op1", 7)) ++r.asked01;
         if (!strncmp(line, "227 ", 4) && strstr(line, "82/00: 00 16 ") && !r.order.empty())
             ++(r.order[r.order.size() - 1] == 's' ? r.barSmall : r.barWide);
@@ -576,7 +583,8 @@ int main(int argc, char** argv) {
     static const struct { const char* name; const char* order; bool active; } kWent[] = {
         { "6wa", "w", true }, { "6wa-hud05", "s", true }, { "6wa-f15", "c", false }, { "6wa-f15-found", "c", false },
         { "6wa-f15-later", "wc", true }, { "6wa-silent", "w", true }, { "6wa-refuses", "wc", true },
-        { "6wb-found", "B", false }, { "6wb-forced6wa", "s", true }, { "6wa-moves", "wsw", true }, { "6wa-navsays", "w", true },
+        { "6wb-found", "B", false }, { "6wb-forced6wa", "s", true }, { "6wa-moves", "wsw", true }, { "6wa-moves-hudonly", "s", true },
+        { "6wa-moves-near", "wsw", true }, { "6wa-moves-near-over", "wsw", true }, { "6wa-near-nostate", "w", true }, { "6wa-navsays", "w", true },
         { "6wa-found", "w", true }, { "6wa-nohud", "w", true }, { "6wa-wide", "c", false }, { "6wa-wide-forced", "c", false },
         { "6wa-wide-off", "w", true }, { "6wa-wide-forced-off", "w", true }, { "6wa-f15-off", "w", true },
         { "6wa-refuses-off", "w", true }, { "6wa-moody", "w", true },
@@ -596,6 +604,14 @@ int main(int argc, char** argv) {
     check("awake later: then the same stream as a plain 6WA", !found["6wa-silent"].tail.empty() && found["6wa-silent"].tail == found["6wa"].tail);
     check("the HUD's size from the navigation alone: the same stream as a plain 6WA", !found["6wa-navsays"].tail.empty() &&
           found["6wa-navsays"].tail == found["6wa-found"].tail && found["6wa-found"].tail == found["6wa"].tail);
+    const Pairs& all = went["6wa-moves"]; const Pairs& nearly = went["6wa-moves-near"];
+    const Pairs& hudOnly = went["6wa-moves-hudonly"]; const Pairs& nearOver = went["6wa-moves-near-over"];
+    check("near only: the area hidden and shown again more often", nearly.areaOff >= all.areaOff + 5 && nearly.areaOn >= all.areaOn + 5);
+    check("near only: the route's end signalled as often as without the file", all.over > 0 && nearly.over == all.over &&
+          nearly.overBmw == all.overBmw);
+    check("near only with a 1: signalled at every far turn too", nearOver.over >= nearly.over + 5);
+    check("near only 0: the area on for the HUD alone (shown, and drawn again after the move), the signal on in the cluster too", hudOnly.areaOn == 2 && hudOnly.active > 2);
+    check("near only, no state word from the cluster: the same stream as a plain 6WA", found["6wa-near-nostate"].tail == found["6wa"].tail);
     check("a car without a HUD: the same stream, never asked where the guidance shows", found["6wa-nohud"].tail == found["6wa"].tail &&
           !went["6wa-nohud"].asked01 && went["6wa-found"].asked01 == 1);
     check("the wide list: the colour layout at once, without asking for area 0x15", !found["6wa-wide"].asked &&
