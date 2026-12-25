@@ -2793,13 +2793,14 @@ void playSwitchIfNeeded(nbt::most::Client& most) {
     const long long now = nowMs();
     if (now < g_mediaNextCheck) return;
     g_mediaNextCheck = now + 200;
+    if (!sessionRunning()) { g_prevMedia = 0; return; }   // it plays elsewhere; still playing when its session opens: switch
     // Google Assistant (2026-11-20): its reply plays over b8 (aa_media_out) without a source switch; a "playing" that
     // starts during the voice session (music asked for) is taken once the session is over
     if (access(kVoice, F_OK) == 0) return;
     const int st = mediaState(), prev = g_prevMedia;
     g_prevMedia = st;
     if (prev < 0 || st != 2 || prev == 2) return;                // only the change to "playing"
-    if (g_lastSource == -1 || g_lastSource == (int)g_auxSource || !sessionRunning()) return;   // -2 (no source): switch
+    if (g_lastSource == -1 || g_lastSource == (int)g_auxSource) return;   // -2 (no source): switch
     printf("[Source] phone plays while the source is %02X\n", g_lastSource < 0 ? 0xFF : g_lastSource);
     requestSource(most, g_auxSource);
 }
@@ -3200,11 +3201,11 @@ bool sessionPictureReady() {
 void favouritesIfNeeded(nbt::most::Client& most) {
     const long long now = nowMs();
     if (now < g_favNextCheck) return;
-    g_favNextCheck = now + 200;                     // native_service writes "running" as soon as a session starts
+    g_favNextCheck = now + 200;
     char buf[160];
     stateText(buf, sizeof(buf));
     if (!strstr(buf, "state=running")) return;
-    if (!sessionPictureReady()) return;             // wait for the first picture (wireless stays "running" while waiting)
+    if (!sessionPictureReady()) return;             // wait for the first picture
     const char* sp = strstr(buf, "session=");
     const unsigned session = sp ? (unsigned)strtoul(sp + 8, 0, 10) : 0;
     static bool taken = false;   // this nbt_knob took session takenNo already (only it writes kSessionDone)

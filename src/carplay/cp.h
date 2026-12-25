@@ -164,6 +164,7 @@ int iap2_run(const struct iap2_io* io, const struct iap2_carplay* cp, int mode);
                                                     0 = authenticated (and not a phone refused on the car's Bluetooth) */
 /* local wireless, nbt_knob's files: */
 #define BT_WAIT_FLAG "/fs/ram3/nbt-cp-bt-wait"   /* there: it asks the car to connect the last CarPlay phone, if ticked */
+#define SESSION_FLAG "/fs/ram3/nbt-cp-session"   /* the iPhone's session has opened: native_service says "running" */
 /* the Bluetooth address in one parameter of an iPhone's 4e0e, 6 bytes or text (pure, tested on host): 0 and the address
  * in a, -1 = none in it. Whether that phone may have our Wi-Fi: its tick, bt/<addr>.on (cp_iap2.c, bt_phone) */
 int iap2_bt_addr(const unsigned char* v, unsigned n, unsigned char a[6]);
