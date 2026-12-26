@@ -742,9 +742,10 @@ static void testMenu() {
     // "Clicking the BMW app should": bmw-app, none for BACK
     check("BMW app", menu::act(4169, 1, false, 'a') == menu::kDone && theFile(pkg + "/bmw-app") == "menu\n" && menu::act(4169, 2, false, 'a') == menu::kDone && theFile(pkg + "/bmw-app") == "fav8\n" &&
                      menu::act(4169, 3, false, 'a') == menu::kDone && theFile(pkg + "/bmw-app") == "none\n" && menu::act(4169, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/bmw-app"));
+    check("oil temperature: ticked and unticked", menu::act(4541, 1, false, 'a') == menu::kDone && theFile(pkg + "/decoder.oilwarm") == "176F\n" && menu::act(4541, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/decoder.oilwarm"));
     // the rows of an M car: by its VIN (the plugin's file) or by hand
     const string byVin = at + M_CAR_FILE, byHand = at + M_CAR_ON, not1 = at + M_CAR_OFF;
-    struct M { static bool hidden() { return menu::json('a').find("\"hidden\":[4230") != string::npos; } };
+    struct M { static bool hidden() { return menu::json('a').find("\"hidden\":[4230,4540]") != string::npos; } };
     check("M View: hidden in other cars", M::hidden());
     update::put(byVin, "", 0644);
     check("M View: there in an M car", !M::hidden());

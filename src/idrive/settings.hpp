@@ -73,7 +73,7 @@ enum Flag { kFlagSplit, kFlagBackOff, kFlagPanelAuto, kFlagLarge, kFlagSw, kFlag
             kFlagDebug, kFlagRestoreSource, kFlagAltOverlay, kFlagRounded, kFlagBtOn, kFlagTelCp, kFlagFavFirst,
             kFlagNavPhone, kFlagResumeOff, kFlagVoiceOff, kFlagMediaPhone, kFlagSessionLogs,
             kFlagResumeBack, kFlagPromptsMute, kFlagNavOff, kFlagSpeed, kFlag500mA, kFlagMini, kFlagCarGps,
-            kFlagWebServer, kFlagPushHome, kFlagPanelPage2, kFlagTouchpad, kFlagSshServer, kFlagSpeedlockExempt, kFlags };
+            kFlagWebServer, kFlagPushHome, kFlagPanelPage2, kFlagTouchpad, kFlagSshServer, kFlagSpeedlockExempt, kFlagOil, kFlags };
 const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start","decoder.panelsize","decoder.sw",
                                      "decoder.30fps","decoder.showfps","decoder.novolume","decoder.debuginteraction",
                                      "restore-source-off","decoder.altoverlay","carplay.rounded","maintain-bt-on",
@@ -81,7 +81,7 @@ const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start"
                                      "voice-off","media-to-phone","session-logs","resume-back",
                                      "prompts-mute","cluster-nav-off","decoder.speedlimit","carplay.500ma",
                                      "mini-screen","car-gps-on","web-server","push-long-home",
-                                     "decoder.panelpage2","touchpad","ssh-server","speedlock-exempt"};
+                                     "decoder.panelpage2","touchpad","ssh-server","speedlock-exempt","decoder.oilwarm"};
 // the files "Reset values" removes besides kFlagFile: settings of older versions that nothing reads any more. Since
 // 2026-12-21 (owner: devices are chosen one by one, the cluster's options are automatic) also gate-on ("Connect
 // automatically"), wifi.off, wifi-onboard.on, bmw-to-fav8 (now bmw-app), hud-lanes, hud.on, hud-modern-3d,
@@ -92,8 +92,9 @@ const char* const kOldFlags[]={"anamorph","center800","classic","decoder.hw","st
                                "gate-on","wifi.off","wifi-onboard.on","bmw-to-fav8","hud-lanes","hud.on","hud-modern-3d",
                                "hud-top-mode","nav-street-name","decoder.screennav","wifi-aa","resume-back-off"};
 static inline void pkgPath(const char* name,char* out,size_t size) { snprintf(out,size,"%s%s%s",g_top,kPkgDir,name); }
-// a flag is its file; two of them say it in the file: decoder.panelsize "full" (the large overlay), decoder.speedlimit
-// "both" (the sign in the cluster and the HUD; any content counts as on, as its readers take it)
+// a flag is its file; three of them say it in the file: decoder.panelsize "full" (the large overlay), decoder.speedlimit
+// "both" (the sign in the cluster and the HUD; any content counts as on, as its readers take it), decoder.oilwarm the
+// temperature the oil is warm from (written by hand: "80C" or another one; it counts as on too)
 static inline bool flagSet(Flag f) {
     char path[128];pkgPath(kFlagFile[f],path,sizeof(path));
     if(f!=kFlagLarge)return access(path,F_OK)==0;
@@ -109,6 +110,7 @@ static inline void flagWrite(Flag f,bool on) {
     if(fd<0)return;
     if(f==kFlagLarge&&write(fd,"full\n",5)!=5){}
     if(f==kFlagSpeed&&write(fd,"both\n",5)!=5){}
+    if(f==kFlagOil&&write(fd,"176F\n",5)!=5){}
     close(fd);
     if(f==kFlagSplit){char a[128];pkgPath("anamorph",a,sizeof(a));unlink(a);}
 }
@@ -125,7 +127,8 @@ const Box kBoxes[]={{712,793,kFlagBackOff,false},{721,796,kFlagSw,true},{722,797
                     {2601,2602,kFlag500mA,true},{3001,3002,kFlagCarGps,true},
                     {3301,3302,kFlagWebServer,true},{3304,3305,kFlagSshServer,true},{4404,4405,kFlagSpeed,true},
                     {4407,4408,kFlagAltOverlay,true},
-                    {4531,4532,kFlagSpeedlockExempt,true}};
+                    {4531,4532,kFlagSpeedlockExempt,true},
+                    {4541,4542,kFlagOil,true}};
 const int kBoxCount=sizeof(kBoxes)/sizeof(kBoxes[0]);
 // "Forward buttons" (page 50): a list, each row a tick of its own (its flag there: ticked), its name and what it does
 struct Forward { Flag flag; const char* title; const char* about; };
@@ -141,8 +144,8 @@ const unsigned kForwardList=4170, kForwardListModel=4171, kForwardListAction=417
 struct Greyed { unsigned checkbox; Flag flag; bool set; };
 const Greyed kGreyed[]={{845,kFlagBtOn,true},{4403,kFlagNavOff,true},{3100,kFlagCarGps,false}};
 const int kGreyedCount=sizeof(kGreyed)/sizeof(kGreyed[0]);
-// rows that are there only in a car of BMW M's (m_car.h): "M View" (page 93)
-const unsigned kMCarRows[]={4230};
+// rows that are there only in a car of BMW M's (m_car.h): "M View" (page 93), the oil temperature (Overlay, page 74)
+const unsigned kMCarRows[]={4230,4540};
 const int kMCarRowCount=sizeof(kMCarRows)/sizeof(kMCarRows[0]);
 static inline bool mCar() { return m_car(g_top)!=0; }
 // The rows with a value (owner 2026-12-21): a row shows its name and, in a box at the right, what is chosen ("Layout
