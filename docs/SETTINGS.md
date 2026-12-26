@@ -67,6 +67,8 @@ directions are not changed. Takes effect within 2 seconds.
 | Option | What it does | Default |
 |---|---|---|
 | Show directions | How near a turn: Always, from 2 miles (3.2 km) to 0.2 miles (300 m), or Never (on the HUD only). | Always |
+| At higher speed | Another distance from the speed below on, by the car's own speed. Once shown for a turn, the directions stay until it is behind, also when you brake for it. | Same |
+| Higher speed starts at | 30 to 75 mph (48 to 121 km/h). It ends 5 mph (8 km/h) lower, so the cluster doesn't go back and forth. | 60 mph |
 
 ## System
 

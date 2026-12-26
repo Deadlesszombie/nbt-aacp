@@ -30,6 +30,7 @@
 #include "cluster_text.hpp"
 #include "cluster_arrows.hpp"
 #include "cluster_detect.hpp"
+#include "near_turn.hpp"
 #include "gv_shapes.hpp"
 #include "../../idrive/m_car.h"
 #include "cluster_scene.hpp"
@@ -285,10 +286,33 @@ int readNearOnly() {   // -1: no file
     int m = 300;
     if (fscanf(f, "%d", &m) < 1) m = 300;
     fclose(f);
-    return m < 0 ? 0 : m > 5000 ? 5000 : m;
+    return nearturn::metres(m);
 }
-// near: the last answer. 50 m more to leave than to enter; an unknown distance is not near
-bool nearTurn(bool near, long long dist, int limit) { return limit > 0 && dist >= 0 && dist <= (near ? limit + 50 : limit); }
+// The distance for a fast road (metres or "always"), as the same metres are gone sooner there. It counts from the speed in
+// cluster-near-speed on (km/h; none: 60 mph); below it cluster-near-only counts, or no limit without that file. The speed is
+// the car's own, which the plugin writes for the trip computer (near_turn.hpp)
+const char* const kNearFast = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-near-fast";
+const char* const kNearSpeed = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-near-speed";
+const char* const kTripCds = "/fs/ram3/nbt-aa-trip";
+bool readNearFast(int& limit, int& kmh) {
+    char b[64] = "";
+    FILE* f = fopen(kNearFast, "r");
+    if (!f) return false;
+    const bool got = fgets(b, sizeof(b), f) != 0;
+    fclose(f);
+    int v = 0;
+    if ((f = fopen(kNearSpeed, "r")) != 0) { if (fscanf(f, "%d", &v) < 1) v = 0; fclose(f); }
+    kmh = nearturn::cutoff(v);
+    return got && nearturn::fastLine(b, limit);
+}
+double carSpeed() {   // km/h, -1 unknown
+    char b[2048];
+    FILE* f = fopen(kTripCds, "r");
+    if (!f) return -1;
+    b[fread(b, 1, sizeof(b) - 1, f)] = 0;
+    fclose(f);
+    return nearturn::speedIn(b);
+}
 bool guidanceWanted(bool plain) { return access(kGuidanceFlag, F_OK) == 0 || (plain && access(kGuidanceOff, F_OK) != 0); }
 
 nbt::most::Client g_most;
@@ -2255,16 +2279,31 @@ int main(int argc, char** argv) {
         // long as the redraw below waits, so that several presses end in one change and one picture
         const bool routed = want;
         if (g_6wa && !colourHud) {
-            static int limit = -1, raw = -2, rawW = 0; static bool inCluster = false, near = false;
-            static long long nextRead = 0, rawAt = 0;
-            if (t >= nextRead) { nextRead = t + 2000; limit = m_car("") ? readNearOnly() : -1; }
+            static int slow = -1, quick = -1, from = 0, raw = -2, rawW = 0; static bool inCluster = false, bySpeed = false, fast = false;
+            static nearturn::Near turn; static long long nextRead = 0, nextSpeed = 0, rawAt = 0;
+            if (t >= nextRead) {
+                nextRead = t + 2000;
+                const int slow0 = slow, quick0 = quick; const bool by0 = bySpeed, m = m_car("") != 0;
+                slow = m ? readNearOnly() : -1;
+                quick = -1;
+                bySpeed = m && readNearFast(quick, from);
+                if (!bySpeed) fast = false;
+                if (slow != slow0 || quick != quick0 || bySpeed != by0) turn.judgeAnew();
+            }
+            if (bySpeed && t >= nextSpeed) {
+                nextSpeed = t + 1000;
+                const bool now = nearturn::isFast(fast, carSpeed(), from);
+                if (now != fast) printf("%9.3f [cluster] near-only: %s %d km/h\n", t / 1000.0, now ? "from" : "below", now ? from : from - 8);
+                fast = now;
+            }
+            const int limit = fast ? quick : slow;
             const int now = g_state6wa, w = g_navW;
             if (now != raw || w != rawW) {
                 rawAt = raw < 0 ? 0 : t;   // the first word: at once
                 raw = now; rawW = w;
             }
             if (!rawAt || t - rawAt >= 300) inCluster = cdetect::besideHud(raw);
-            near = want && nearTurn(near, n.dist, limit);
+            const bool near = turn.update(want ? n.dist : -1, limit);
             const bool hold = want && limit >= 0 && inCluster && !near;
             if (hold != held) {
                 if (want) printf("%9.3f [cluster] near-only: %s (%lld m)\n", t / 1000.0, hold ? "the cluster left to the car" : "guidance shown", n.dist);
