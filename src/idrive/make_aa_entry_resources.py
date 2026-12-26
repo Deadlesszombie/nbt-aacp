@@ -129,6 +129,8 @@ GERMAN = {
     305: 'USB-Geraet nicht aktiv',
     306: 'M View',
     307: 'Abbiegehinweise anzeigen',
+    308: 'Bei höherem Tempo',
+    309: 'Höheres Tempo ab',
 }
 ENGLISH = {
     1: 'CarPlay / Android Auto',
@@ -244,6 +246,8 @@ ENGLISH = {
     305: 'USB device not enabled',
     306: 'M View',
     307: 'Show directions',
+    308: 'At higher speed',
+    309: 'Higher speed starts at',
 }
 # "Android Auto DPI" (Developer Options, user 2026-12-08): the gauge's text by its value, 100 .. 200 in 10 DPI steps
 # (aa_entry_plugin.cpp kDpi: DPI_FIRST + step)

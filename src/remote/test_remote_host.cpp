@@ -764,6 +764,26 @@ static void testMenu() {
     update::put(pkg + "/cluster-near-only", "", 0644);
     check("show directions: an empty file", chosen(menu::json('a'), 4187, 7));
     menu::act(4189, 0, false, 'a');
+    // "At higher speed": the same in cluster-near-fast, none for Same
+    check("at higher speed", j.find("\"4200\":{\"opens\":90,\"rows\":[[\"At higher speed\",\"Same\"]]}") != string::npos &&
+                             menu::act(4209, 3, false, 'a') == menu::kDone && theFile(pkg + "/cluster-near-fast") == "2414\n" && chosen(menu::json('a'), 4207, 3) &&
+                             menu::act(4209, 1, false, 'a') == menu::kDone && theFile(pkg + "/cluster-near-fast") == "always\n" && chosen(menu::json('a'), 4207, 1) &&
+                             menu::act(4209, 9, false, 'a') == menu::kDone && theFile(pkg + "/cluster-near-fast") == "0\n" && chosen(menu::json('a'), 4207, 9) &&
+                             !Has::f(pkg + "/cluster-near-only"));
+    update::put(pkg + "/cluster-near-fast", "1100\n", 0644);
+    check("at higher speed: metres by hand", chosen(menu::json('a'), 4207, 6));
+    update::put(pkg + "/cluster-near-fast", "", 0644);
+    check("at higher speed: an empty file counts for nothing", chosen(menu::json('a'), 4207, 0));
+    check("at higher speed: Same", menu::act(4209, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/cluster-near-fast") && menu::act(4209, 10, false, 'a') == menu::kUnknown);
+    // "Higher speed starts at": km/h in cluster-near-speed, none for 60 mph
+    check("higher speed starts at", j.find("\"4210\":{\"opens\":91,\"rows\":[[\"Higher speed starts at\",\"60 mph/97 km/h\"]]}") != string::npos &&
+                                    menu::act(4219, 2, false, 'a') == menu::kDone && theFile(pkg + "/cluster-near-speed") == "80\n" && chosen(menu::json('a'), 4217, 2) &&
+                                    menu::act(4219, 4, false, 'a') == menu::kDone && !Has::f(pkg + "/cluster-near-speed") && menu::act(4219, 8, false, 'a') == menu::kUnknown);
+    update::put(pkg + "/cluster-near-speed", "110\n", 0644);
+    check("higher speed starts at: km/h by hand", chosen(menu::json('a'), 4217, 6));
+    update::put(pkg + "/cluster-near-speed", "fast\n", 0644);
+    check("higher speed starts at: no number is 60 mph", chosen(menu::json('a'), 4217, 4));
+    menu::act(4219, 4, false, 'a');
     // "Forward buttons": a list, a row's push switches its tick
     check("forward buttons", j.find("\"4170\":{\"action\":4172,\"rows\":[[0,\"MEDIA button\",\"Opens current music app\"],") != string::npos &&
                              menu::act(4172, 3, false, 'a') == menu::kDone && Has::f(pkg + "/push-long-home") && menu::act(4172, 0, false, 'a') == menu::kDone && Has::f(pkg + "/media-to-phone") &&
