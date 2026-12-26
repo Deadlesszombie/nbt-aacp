@@ -92,6 +92,7 @@
       <combinedAction id="4154"><actions><raAction id="4155"/><hmiAction id="4156" target="78"/></actions></combinedAction>
       <raAction id="4407"/>
       <raAction id="4531"/>
+      <raAction id="4541"/>
       <raAction id="723"/>
       <raAction id="703"/>
       <raAction id="931"/>
@@ -266,6 +267,7 @@
       <textIdModel id="6039" textId="269" preinst="false"/>
       <raBoolModel id="4408"/>
       <raBoolModel id="4532"/>
+      <raBoolModel id="4542"/>
       <raBoolModel id="798"/>
       <textIdModel id="6047" textId="277" preinst="false"/>
       <raBoolModel id="791"/>
@@ -469,12 +471,14 @@
           <list id="4047" model="4048" action="4049"/>
         </components>
       </hmiState>
-      <!-- Overlay: the box's content (a row with its value, opens page 78), its side and the frame rate -->
+      <!-- Overlay: the box's content (a row with its value, opens page 78), its side, the oil temperature and the frame rate -->
       <hmiState id="74" parentId="66" textModel="6047" text="Overlay">
         <components>
           <list id="4150" model="4151" action="4152"/>
           <!-- decoder.altoverlay: the box on the left, clear of the phone's navigation bar -->
           <checkbox id="4406" action="4407" model="4408" text="Show overlay on the left side"/>
+          <!-- decoder.oilwarm; an M car only -->
+          <checkbox id="4540" action="4541" model="4542" text="Show oil temperature until warm"/>
           <checkbox id="833" action="723" model="798" text="Show frame rate"/>
         </components>
       </hmiState>
