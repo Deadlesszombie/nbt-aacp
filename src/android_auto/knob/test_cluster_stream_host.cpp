@@ -110,6 +110,9 @@ const Setup kSetups[] = {
     { "6wa-mview-near", { "--6wa", 0 }, { "cluster-near-only=300", 0 }, false, false, 0, kMview },
     { "6wa-mview-presses-hudonly", { "--6wa", 0 }, { "cluster-near-only=0", 0 }, false, false, 0, kPresses },
     { "6wa-mview-nostate", { "--6wa", 0 }, { "cluster-near-only=300", 0 }, false, false, 0 },   // no state word: nothing changes
+    { "6wa-mview-road", { "--6wa", 0 }, { "cluster-near-only=300", "cluster-near-fast=always", 0 }, false, false, 0, kMview },   // 120 km/h
+    { "6wa-mview-town", { "--6wa", 0 }, { "cluster-near-only=300", "cluster-near-fast=1600", 0 }, false, false, 0, kMview },   // 80 km/h
+    { "6wa-mview-cutoff", { "--6wa", 0 }, { "cluster-near-only=300", "cluster-near-fast=1600", "cluster-near-speed=80" }, false, false, 0, kMview },   // 80 km/h
     { "6wa-navsays", { "--seconds", "99999", 0 }, { 0 }, false, false, 0, kNavSays },
 };
 const size_t kSetupCount = sizeof(kSetups) / sizeof(kSetups[0]);
@@ -436,6 +439,9 @@ static void injected(long iter) {
         }
     }
     if (k == host::kMview) {
+        const std::string name = host::g_setup->name;   // the car's speed, as the plugin writes it
+        if (iter == 1 && (name == "6wa-mview-road" || name == "6wa-mview-town" || name == "6wa-mview-cutoff"))
+            host::put("/fs/ram3/nbt-aa-trip", name == "6wa-mview-road" ? "driving.speedActual {\"speedActual\":120}\n" : "driving.speedActual {\"speedActual\":80}\n");
         if (iter == 2) g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x5C7C, 0);
         if (iter == 100) { g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x5C78, 0); g_most.size(0x0101, 0x2, 184, 94); }
         if (iter == 300) { g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x5C7C, 0); g_most.size(0x0101, 0x2, 226, 160); }
@@ -698,6 +704,9 @@ int main(int argc, char** argv) {
     check("near only, not a car of BMW M's, by its VIN or by hand: the same stream as without the file", !found["6wa-beside"].all.empty() &&
           found["6wa-beside-near"].all == found["6wa-beside"].all && found["6wa-mview-off"].all == found["6wa-beside"].all);
     check("near only, an M car by hand: the same stream", found["6wa-beside-hand"].all == found["6wa-mview-near"].all);
+    check("near by speed: always on a fast road, the same stream as without the files", found["6wa-mview-road"].all == found["6wa-mview"].all);
+    check("near by speed: in town the same stream as with the near distance alone", found["6wa-mview-town"].all == found["6wa-mview-near"].all);
+    check("near by speed: the cutoff at 80 km/h, driving 80: hidden less often than near alone", went["6wa-mview-cutoff"].areaOff + 5 <= nearly.areaOff && went["6wa-mview-cutoff"].areaOff > all.areaOff);
     check("a 6WB forced to 6WA: no bar 0x16", !went["6wb-forced6wa"].barWide && !went["6wb-forced6wa"].barSmall);
     check("awake later: then the same stream as a plain 6WA", !found["6wa-silent"].tail.empty() && found["6wa-silent"].tail == found["6wa"].tail);
     check("the HUD's size from the navigation alone: the same stream as a plain 6WA", !found["6wa-navsays"].tail.empty() &&

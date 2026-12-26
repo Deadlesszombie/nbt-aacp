@@ -199,13 +199,19 @@ const char* const kBmwAbout[]={"Go back to the previous screen in iDrive","Opens
                                "Press button 8 on the user programmable row",
                                "The session will remain on screen"};
 // "M View" (page 93): nbt_cluster reads each every 2 s, no restart. How near a turn the directions may cover the cluster's
-// Engine / EDC / Steering readout, in metres (cluster-near-only)
-const char* const kNearValues[]={"always","3219","2414","1931","1609","1127","805","300","0"};
-const char* const kNearShown[]={"Always","2 mi / 3.2 km","1.5 mi / 2.4 km","1.2 mi / 1.9 km","1 mi / 1.6 km","0.7 mi / 1.1 km",
+// Engine / EDC / Steering readout, in metres: at a higher speed (cluster-near-fast), and without "Same" at any speed
+// (cluster-near-only). Where the higher one starts is cluster-near-speed, in km/h, by the car's own speed (near_turn.hpp)
+const char* const kNearValues[]={"same","always","3219","2414","1931","1609","1127","805","300","0"};
+const char* const kNearShown[]={"Same","Always","2 mi / 3.2 km","1.5 mi / 2.4 km","1.2 mi / 1.9 km","1 mi / 1.6 km","0.7 mi / 1.1 km",
                                 "0.5 mi / 800 m","0.2 mi / 300 m","Never"};
 const char* const kNearLine="The readout stays until this near a turn";
-const char* const kNearAbout[]={"Directions cover the readout on the whole route",kNearLine,kNearLine,kNearLine,kNearLine,kNearLine,
+const char* const kNearAbout[]={"The distance chosen in Show directions counts","Directions cover the readout on the whole route",kNearLine,kNearLine,kNearLine,kNearLine,kNearLine,
                                 kNearLine,kNearLine,"The readout stays, directions on the HUD only"};
+const char* const kCutValues[]={"48","64","80","89","97","105","113","121"};
+const char* const kCutShown[]={"30 mph/48 km/h","40 mph/64 km/h","50 mph/80 km/h","55 mph/89 km/h","60 mph/97 km/h","65 mph/105 km/h",
+                               "70 mph/113 km/h","75 mph/121 km/h"};
+const char* const kCutLine="The distance for higher speed counts from here on";
+const char* const kCutAbout[]={kCutLine,kCutLine,kCutLine,kCutLine,kCutLine,kCutLine,kCutLine,kCutLine};
 const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46,false,kOpenValues,kOpenShown,kOpenShown,kOpenAbout},
                          {"drive-side","Driver side",3,0,4020,48,false,kSideValues,kSideShown,kSideTitles,kSideAbout},
                          {"color-scheme","Suggested Appearance",3,0,4040,49,false,kSchemeValues,kSchemeShown,kSchemeShown,kSchemeAbout},
@@ -215,7 +221,9 @@ const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46
                          {"maintain-bt-on","Keep phone connected",2,0,4120,72,false,kBtValues,kBtShown,kBtShown,kBtAbout},
                          {"panel-at-start","Overlay",4,3,4140,74,false,kOverlayValues,kOverlayShown,kOverlayTitles,kOverlayAbout},
                          {"bmw-app","BMW app should",4,0,4160,76,false,kBmwValues,kBmwShown,kBmwTitles,kBmwAbout},
-                         {"cluster-near-only","Show directions",9,0,4180,79,false,kNearValues,kNearShown,kNearShown,kNearAbout}};
+                         {"cluster-near-only","Show directions",9,0,4180,79,false,kNearValues+1,kNearShown+1,kNearShown+1,kNearAbout+1},
+                         {"cluster-near-fast","At higher speed",10,0,4200,90,false,kNearValues,kNearShown,kNearShown,kNearAbout},
+                         {"cluster-near-speed","Higher speed starts at",8,4,4210,91,false,kCutValues,kCutShown,kCutShown,kCutAbout}};
 const int kChoiceCount=sizeof(kChoices)/sizeof(kChoices[0]);
 // "Overlay" opens page 74, whose first row (a name and its value, as the rows above) opens the options' page 78;
 // ids as a row's from its base
@@ -241,7 +249,7 @@ static inline unsigned choiceListAction(const Choice& c) { return c.base+9; }
 //     cluster's overlay menu: None = no panel-at-start; All = decoder.panelsize "full"; Vehicle = decoder.panelpage2
 //     (the small box on its second page); Trip = neither. The session that runs follows at once
 //     (/fs/ram3/nbt-aa-panel-off, nbt-aa-panel-page2).
-const int kAudioSourceChoice=3, kVolumeChoice=4, kLayoutChoice=5, kBtChoice=6, kOverlayChoice=7, kNearChoice=9;   // indexes in kChoices
+const int kAudioSourceChoice=3, kVolumeChoice=4, kLayoutChoice=5, kBtChoice=6, kOverlayChoice=7, kNearChoice=9, kFastChoice=10, kCutChoice=11;   // indexes in kChoices
 // "Audio gain" (Sound, user 2026-12-08): a gauge (component 930).
 // Its raGaugeModel 933 holds the level in dB (-24 .. +24, increment 3, as the XML says); its changeAction 1111 fires
 // on every rotary step so the plugin writes kGainLive in RAM (polled every 50 ms by cp_audio / aa_media_out) and
@@ -304,6 +312,8 @@ static inline int choiceGet(const Choice& c) {
         const int m=*b>='0'&&*b<='9'?atoi(b):300;
         return m==0?c.n-1:nearestValue(c,m,1,c.n-2);
     }
+    if(&c==&kChoices[kFastChoice]&&*b>='0'&&*b<='9')return atoi(b)==0?c.n-1:nearestValue(c,atoi(b),2,c.n-2);
+    if(&c==&kChoices[kCutChoice]){const int v=atoi(b);return v<20||v>300?c.def:nearestValue(c,v,0,c.n-1);}   // as nbt_cluster takes it
     for(int i=0;i<c.n;++i){const size_t l=strlen(c.values[i]);if(!strncmp(b,c.values[i],l)&&(b[l]=='\n'||b[l]==0||b[l]=='\r'))return i;}
     return c.def;
 }
