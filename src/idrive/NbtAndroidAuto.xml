@@ -114,6 +114,10 @@
       <raAction id="4169"/>
       <combinedAction id="4164"><actions><raAction id="4165"/><hmiAction id="4166" target="76"/></actions></combinedAction>
       <raAction id="4172"/>
+      <hmiAction id="4231" target="93"/>
+      <raAction id="4182"/>
+      <raAction id="4189"/>
+      <combinedAction id="4184"><actions><raAction id="4185"/><hmiAction id="4186" target="79"/></actions></combinedAction>
       <raAction id="1131"/>
       <raAction id="4404"/>
       <raAction id="3001"/>
@@ -278,6 +282,10 @@
       <textIdModel id="6068" textId="298" preinst="false"/>
       <raBoolModel id="1132"/>
       <raBoolModel id="4405"/>
+      <textIdModel id="6075" textId="304" preinst="false"/>
+      <textIdModel id="6076" textId="305" preinst="false"/>
+      <raListModel id="4181" modelType="Language"/>
+      <raListModel id="4188" modelType="Choice"/>
       <raBoolModel id="3002"/>
       <textIdModel id="6069" textId="299" preinst="false"/>
       <textIdModel id="6070" textId="300" preinst="false"/>
@@ -306,6 +314,7 @@
       <actionEvent id="4083" action="4084"/>
       <actionEvent id="4063" action="4064"/>
       <actionEvent id="4163" action="4164"/>
+      <actionEvent id="4183" action="4184"/>
       <!-- "Manage Bluetooth devices": ten of them, used in turn (a focus event is refused from its 11th use on) -->
       <focusEvent id="4440" targetModel="4435"/>
       <focusEvent id="4441" targetModel="4435"/>
@@ -512,11 +521,25 @@
           <checkbox id="1130" action="1131" model="1132" text="Show directions in cluster / HUD"/>
           <!-- decoder.speedlimit "both": the phone map's speed limit sign; greyed out while the directions are off -->
           <checkbox id="4403" action="4404" model="4405" text="Show speed limit"/>
+          <!-- page 93; there in a car of BMW M's only (settings.hpp kMCarRows) -->
+          <button id="4230" action="4231" model="6075" text="M View"/>
           <checkbox id="4409" action="1115" model="1116" text="Mute audio when announcing navigation"/>
           <!-- car-gps-on, after a reboot -->
           <checkbox id="3000" action="3001" model="3002" text="Offer CarPlay / Android Auto data from vehicle's GPS"/>
           <!-- page 61; greyed out while the car's GPS is not offered -->
           <button id="3100" action="3101" model="3102" text="Dead reckoning"/>
+        </components>
+      </hmiState>
+      <!-- M View: when the directions may cover the Engine / EDC / Steering readout in the cluster; nbt_cluster -->
+      <hmiState id="93" parentId="58" textModel="6075" text="M View">
+        <components>
+          <!-- cluster-near-only: how near a turn, none: always -->
+          <list id="4180" model="4181" action="4182"/>
+        </components>
+      </hmiState>
+      <hmiState id="79" parentId="93" textModel="6076" text="Show directions">
+        <components>
+          <list id="4187" model="4188" action="4189"/>
         </components>
       </hmiState>
       <!-- System -->

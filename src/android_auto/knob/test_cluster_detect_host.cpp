@@ -6,6 +6,7 @@
 //   - an ErrorAck (op 9, discussion 38's F10) counts like the Error (op F); ProcessingAck is no answer.
 //   g++ -Wall -Wextra -Isrc/android_auto/knob src/android_auto/knob/test_cluster_detect_host.cpp -o /tmp/tcd && /tmp/tcd
 #include "cluster_detect.hpp"
+#include "../../idrive/m_car.h"
 #include <stdio.h>
 #include <string>
 #include <vector>
@@ -175,6 +176,8 @@ int main() {
     check("the HUD off: in the cluster", !cdetect::onHud(0x1C78 & 0x4004, 0, 0) && !cdetect::onHud(0x1000 & 0x4004, 226, 160));
     check("the small pair at full size: 5C7C alone", cdetect::besideHud(0x5C7C & 0x4004) && !cdetect::besideHud(0x5C78 & 0x4004) &&
           !cdetect::besideHud(0x1C78 & 0x4004) && !cdetect::besideHud(-1));
+    check("an M car's VIN begins with WBS", vin_m_car("{\"VIN\":\"WBS3A5C50CF256985\"}") == 1 && vin_m_car("wbs3a5c50cf256985") == 1 &&
+          vin_m_car("{\"VIN\":\"WBA3A5C50CF256985\"}") == 0 && vin_m_car("F256985") == -1 && vin_m_car("") == -1);
     check("no word: by the size", cdetect::onHud(-1, 184, 94) && !cdetect::onHud(-1, 226, 160) && !cdetect::onHud(-1, 0, 0));
     printf("%d/%d checks passed\n", g_n - g_fail, g_n);
     return g_fail ? 1 : 0;
