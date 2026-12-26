@@ -1,5 +1,5 @@
 // near_turn.hpp - how near a turn the guidance may cover an M car's readout in the cluster (nbt_cluster, cluster-near-only,
-// cluster-near-fast and cluster-near-speed). Pure, host-tested (test_cluster_detect_host.cpp).
+// cluster-near-fast, cluster-near-speed and cluster-m-delay). Pure, host-tested (test_cluster_detect_host.cpp).
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Valentin Radu
 #pragma once
@@ -52,5 +52,11 @@ struct Near {
         return on;
     }
 };
+
+// After the driver moved the guidance from the HUD into the cluster (M1 to M2, to overtake): the M readout stays first, this
+// long. Not this near a turn: the HUD shows its M view then, so the directions would be nowhere
+enum { kDelayMax = 30, kDelayNear = 300 };
+inline int delaySeconds(int s) { return s >= 0 && s <= kDelayMax ? s : 0; }
+inline bool delayed(long long t, long long till, long long dist) { return t < till && !(dist >= 0 && dist <= kDelayNear); }
 
 }   // namespace nearturn

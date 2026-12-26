@@ -17,7 +17,8 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   the 6WA-full, F32 with the 6WA-extended, no files set).
 - **M cars: the Engine / EDC / Steering readout can stay in the cluster until a turn is near.** Settings > Navigation > M View >
   Show directions, from always to never; the row is there in M cars only: car (Deadlesszombie's F82, with the option file),
-  the menu host. At a higher speed the distance can be another one: host.
+  the menu host. At a higher speed the distance can be another one, and after switching from the HUD to the
+  cluster the readout can stay for some seconds first: host.
 - **6WA-full: the speed limit and the alert moved left of the arrow.** A right turn went through them (logisk, #304): host.
 - **Trip data, recent calls and favourites also show in cars whose cluster sits at MOST address 0102** instead of 0101 (found
   by T3GGS, discussion 287): host. T3GGS put 0102 in by hand and has both lists: car (X3 F25).

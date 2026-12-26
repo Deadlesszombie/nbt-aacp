@@ -212,6 +212,11 @@ const char* const kCutShown[]={"30 mph/48 km/h","40 mph/64 km/h","50 mph/80 km/h
                                "70 mph/113 km/h","75 mph/121 km/h"};
 const char* const kCutLine="The distance for higher speed counts from here on";
 const char* const kCutAbout[]={kCutLine,kCutLine,kCutLine,kCutLine,kCutLine,kCutLine,kCutLine,kCutLine};
+// the readout first after the guidance moved from the HUD to the cluster (cluster-m-delay, seconds)
+const char* const kDelayValues[]={"0","3","5","8","10"};
+const char* const kDelayShown[]={"Off","3 seconds","5 seconds","8 seconds","10 seconds"};
+const char* const kDelayLine="For overtaking: directions wait this long";
+const char* const kDelayAbout[]={"Directions cover the readout at once",kDelayLine,kDelayLine,kDelayLine,kDelayLine};
 const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46,false,kOpenValues,kOpenShown,kOpenShown,kOpenAbout},
                          {"drive-side","Driver side",3,0,4020,48,false,kSideValues,kSideShown,kSideTitles,kSideAbout},
                          {"color-scheme","Suggested Appearance",3,0,4040,49,false,kSchemeValues,kSchemeShown,kSchemeShown,kSchemeAbout},
@@ -223,7 +228,8 @@ const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46
                          {"bmw-app","BMW app should",4,0,4160,76,false,kBmwValues,kBmwShown,kBmwTitles,kBmwAbout},
                          {"cluster-near-only","Show directions",9,0,4180,79,false,kNearValues+1,kNearShown+1,kNearShown+1,kNearAbout+1},
                          {"cluster-near-fast","At higher speed",10,0,4200,90,false,kNearValues,kNearShown,kNearShown,kNearAbout},
-                         {"cluster-near-speed","Higher speed starts at",8,4,4210,91,false,kCutValues,kCutShown,kCutShown,kCutAbout}};
+                         {"cluster-near-speed","Higher speed starts at",8,4,4210,91,false,kCutValues,kCutShown,kCutShown,kCutAbout},
+                         {"cluster-m-delay","Keep readout after switching",5,0,4220,92,false,kDelayValues,kDelayShown,kDelayShown,kDelayAbout}};
 const int kChoiceCount=sizeof(kChoices)/sizeof(kChoices[0]);
 // "Overlay" opens page 74, whose first row (a name and its value, as the rows above) opens the options' page 78;
 // ids as a row's from its base
