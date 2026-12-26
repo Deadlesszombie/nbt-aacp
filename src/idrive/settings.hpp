@@ -14,6 +14,7 @@
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <unistd.h>
+#include "m_car.h"
 
 namespace settings {
 
@@ -142,6 +143,10 @@ const unsigned kForwardList=4170, kForwardListModel=4171, kForwardListAction=417
 struct Greyed { unsigned checkbox; Flag flag; bool set; };
 const Greyed kGreyed[]={{845,kFlagBtOn,true},{4403,kFlagNavOff,true},{3100,kFlagCarGps,false}};
 const int kGreyedCount=sizeof(kGreyed)/sizeof(kGreyed[0]);
+// rows that are there only in a car of BMW M's (m_car.h): "M View" (page 93)
+const unsigned kMCarRows[]={4230};
+const int kMCarRowCount=sizeof(kMCarRows)/sizeof(kMCarRows[0]);
+static inline bool mCar() { return m_car(g_top)!=0; }
 // The rows with a value (owner 2026-12-21): a row shows its name and, in a box at the right, what is chosen ("Layout
 // [Full screen]"); its push opens a page with a list of the options, each a row of two lines (its name, and under it
 // what it does) with a check mark at the chosen one, as iDrive's Settings >
@@ -191,6 +196,14 @@ const char* const kBmwTitles[]={"Send BACK","Send MENU","Trigger shortcut 8","Do
 const char* const kBmwAbout[]={"Go back to the previous screen in iDrive","Opens iDrive's main menu",
                                "Press button 8 on the user programmable row",
                                "The session will remain on screen"};
+// "M View" (page 93): nbt_cluster reads each every 2 s, no restart. How near a turn the directions may cover the cluster's
+// Engine / EDC / Steering readout, in metres (cluster-near-only)
+const char* const kNearValues[]={"always","3219","2414","1931","1609","1127","805","300","0"};
+const char* const kNearShown[]={"Always","2 mi / 3.2 km","1.5 mi / 2.4 km","1.2 mi / 1.9 km","1 mi / 1.6 km","0.7 mi / 1.1 km",
+                                "0.5 mi / 800 m","0.2 mi / 300 m","Never"};
+const char* const kNearLine="The readout stays until this near a turn";
+const char* const kNearAbout[]={"Directions cover the readout on the whole route",kNearLine,kNearLine,kNearLine,kNearLine,kNearLine,
+                                kNearLine,kNearLine,"The readout stays, directions on the HUD only"};
 const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46,false,kOpenValues,kOpenShown,kOpenShown,kOpenAbout},
                          {"drive-side","Driver side",3,0,4020,48,false,kSideValues,kSideShown,kSideTitles,kSideAbout},
                          {"color-scheme","Suggested Appearance",3,0,4040,49,false,kSchemeValues,kSchemeShown,kSchemeShown,kSchemeAbout},
@@ -198,7 +211,8 @@ const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46
                          {"mini-screen","Layout",3,0,4100,69,false,kLayoutValues,kLayoutShown,kLayoutShown,kLayoutAbout},
                          {"maintain-bt-on","Keep phone connected",2,0,4120,72,false,kBtValues,kBtShown,kBtShown,kBtAbout},
                          {"panel-at-start","Overlay",4,3,4140,74,false,kOverlayValues,kOverlayShown,kOverlayTitles,kOverlayAbout},
-                         {"bmw-app","BMW app should",4,0,4160,76,false,kBmwValues,kBmwShown,kBmwTitles,kBmwAbout}};
+                         {"bmw-app","BMW app should",4,0,4160,76,false,kBmwValues,kBmwShown,kBmwTitles,kBmwAbout},
+                         {"cluster-near-only","Show directions",9,0,4180,79,false,kNearValues,kNearShown,kNearShown,kNearAbout}};
 const int kChoiceCount=sizeof(kChoices)/sizeof(kChoices[0]);
 // "Overlay" opens page 74, whose first row (a name and its value, as the rows above) opens the options' page 78;
 // ids as a row's from its base
@@ -222,7 +236,7 @@ static inline unsigned choiceListAction(const Choice& c) { return c.base+9; }
 //     cluster's overlay menu: None = no panel-at-start; All = decoder.panelsize "full"; Vehicle = decoder.panelpage2
 //     (the small box on its second page); Trip = neither. The session that runs follows at once
 //     (/fs/ram3/nbt-aa-panel-off, nbt-aa-panel-page2).
-const int kAudioSourceChoice=3, kLayoutChoice=4, kBtChoice=5, kOverlayChoice=6;   // indexes in kChoices
+const int kAudioSourceChoice=3, kLayoutChoice=4, kBtChoice=5, kOverlayChoice=6, kNearChoice=8;   // indexes in kChoices
 // "Audio gain" (Sound, user 2026-12-08): a gauge (component 930).
 // Its raGaugeModel 933 holds the level in dB (-24 .. +24, increment 3, as the XML says); its changeAction 1111 fires
 // on every rotary step so the plugin writes kGainLive in RAM (polled every 50 ms by cp_audio / aa_media_out) and
@@ -265,6 +279,12 @@ static inline Choice dpiChoice() {
     }
     return c;
 }
+// a number written by hand: the nearest of c's values from first to last
+static inline int nearestValue(const Choice& c,int v,int first,int last) {
+    int best=first;
+    for(int i=first+1;i<=last;++i)if(abs(atoi(c.values[i])-v)<abs(atoi(c.values[best])-v))best=i;
+    return best;
+}
 static inline int choiceGet(const Choice& c) {
     char path[128];pkgPath(c.file,path,sizeof(path));
     if(&c==&kChoices[kLayoutChoice])return flagSet(kFlagMini)?2:flagSet(kFlagSplit)?1:0;
@@ -274,6 +294,10 @@ static inline int choiceGet(const Choice& c) {
     if(fd<0)return c.def;
     if(read(fd,b,sizeof(b)-1)<0)b[0]=0;
     close(fd);
+    if(&c==&kChoices[kNearChoice]){   // no number in it: 300, as nbt_cluster has it
+        const int m=*b>='0'&&*b<='9'?atoi(b):300;
+        return m==0?c.n-1:nearestValue(c,m,1,c.n-2);
+    }
     for(int i=0;i<c.n;++i){const size_t l=strlen(c.values[i]);if(!strncmp(b,c.values[i],l)&&(b[l]=='\n'||b[l]==0||b[l]=='\r'))return i;}
     return c.def;
 }
