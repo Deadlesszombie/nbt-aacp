@@ -784,6 +784,10 @@ static void testMenu() {
     update::put(pkg + "/cluster-near-speed", "fast\n", 0644);
     check("higher speed starts at: no number is 60 mph", chosen(menu::json('a'), 4217, 4));
     menu::act(4219, 4, false, 'a');
+    // "Keep readout after switching": seconds in cluster-m-delay, none for Off
+    check("keep readout after switching", j.find("\"4220\":{\"opens\":92,\"rows\":[[\"Keep readout after switching\",\"Off\"]]}") != string::npos &&
+                                          menu::act(4229, 2, false, 'a') == menu::kDone && theFile(pkg + "/cluster-m-delay") == "5\n" && chosen(menu::json('a'), 4227, 2) &&
+                                          menu::act(4229, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/cluster-m-delay") && menu::act(4229, 5, false, 'a') == menu::kUnknown);
     // "Forward buttons": a list, a row's push switches its tick
     check("forward buttons", j.find("\"4170\":{\"action\":4172,\"rows\":[[0,\"MEDIA button\",\"Opens current music app\"],") != string::npos &&
                              menu::act(4172, 3, false, 'a') == menu::kDone && Has::f(pkg + "/push-long-home") && menu::act(4172, 0, false, 'a') == menu::kDone && Has::f(pkg + "/media-to-phone") &&

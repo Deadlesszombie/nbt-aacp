@@ -131,6 +131,7 @@ GERMAN = {
     307: 'Abbiegehinweise anzeigen',
     308: 'Bei höherem Tempo',
     309: 'Höheres Tempo ab',
+    310: 'Anzeige nach dem Umschalten halten',
 }
 ENGLISH = {
     1: 'CarPlay / Android Auto',
@@ -248,6 +249,7 @@ ENGLISH = {
     307: 'Show directions',
     308: 'At higher speed',
     309: 'Higher speed starts at',
+    310: 'Keep readout after switching',
 }
 # "Android Auto DPI" (Developer Options, user 2026-12-08): the gauge's text by its value, 100 .. 200 in 10 DPI steps
 # (aa_entry_plugin.cpp kDpi: DPI_FIRST + step)

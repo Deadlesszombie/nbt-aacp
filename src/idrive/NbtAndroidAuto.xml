@@ -120,6 +120,9 @@
       <raAction id="4212"/>
       <raAction id="4219"/>
       <combinedAction id="4214"><actions><raAction id="4215"/><hmiAction id="4216" target="91"/></actions></combinedAction>
+      <raAction id="4222"/>
+      <raAction id="4229"/>
+      <combinedAction id="4224"><actions><raAction id="4225"/><hmiAction id="4226" target="92"/></actions></combinedAction>
       <raAction id="1131"/>
       <raAction id="4404"/>
       <raAction id="3001"/>
@@ -281,6 +284,9 @@
       <raListModel id="4208" modelType="Choice"/>
       <raListModel id="4211" modelType="Language"/>
       <raListModel id="4218" modelType="Choice"/>
+      <textIdModel id="6079" textId="310" preinst="false"/>
+      <raListModel id="4221" modelType="Language"/>
+      <raListModel id="4228" modelType="Choice"/>
       <raBoolModel id="3002"/>
       <textIdModel id="6069" textId="299" preinst="false"/>
       <textIdModel id="6070" textId="300" preinst="false"/>
@@ -311,6 +317,7 @@
       <actionEvent id="4183" action="4184"/>
       <actionEvent id="4203" action="4204"/>
       <actionEvent id="4213" action="4214"/>
+      <actionEvent id="4223" action="4224"/>
       <!-- "Manage Bluetooth devices": ten of them, used in turn (a focus event is refused from its 11th use on) -->
       <focusEvent id="4440" targetModel="4435"/>
       <focusEvent id="4441" targetModel="4435"/>
@@ -521,6 +528,8 @@
           <!-- cluster-near-fast: the same from a speed on, none: the same distance; cluster-near-speed: that speed, none: 60 mph -->
           <list id="4200" model="4201" action="4202"/>
           <list id="4210" model="4211" action="4212"/>
+          <!-- cluster-m-delay: the readout first after a change from the HUD to the cluster, none: not at all -->
+          <list id="4220" model="4221" action="4222"/>
         </components>
       </hmiState>
       <hmiState id="79" parentId="93" textModel="6076" text="Show directions">
@@ -536,6 +545,11 @@
       <hmiState id="91" parentId="93" textModel="6078" text="Higher speed starts at">
         <components>
           <list id="4217" model="4218" action="4219"/>
+        </components>
+      </hmiState>
+      <hmiState id="92" parentId="93" textModel="6079" text="Keep readout after switching">
+        <components>
+          <list id="4227" model="4228" action="4229"/>
         </components>
       </hmiState>
       <!-- System -->
