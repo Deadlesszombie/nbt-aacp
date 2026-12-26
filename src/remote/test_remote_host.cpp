@@ -742,6 +742,16 @@ static void testMenu() {
     // "Clicking the BMW app should": bmw-app, none for BACK
     check("BMW app", menu::act(4169, 1, false, 'a') == menu::kDone && theFile(pkg + "/bmw-app") == "menu\n" && menu::act(4169, 2, false, 'a') == menu::kDone && theFile(pkg + "/bmw-app") == "fav8\n" &&
                      menu::act(4169, 3, false, 'a') == menu::kDone && theFile(pkg + "/bmw-app") == "none\n" && menu::act(4169, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/bmw-app"));
+    // "Oil temperature until warm": decoder.oilwarm, none for Off; one written by hand shows as its unit's row
+    check("oil temperature", j.find("\"4540\":{\"opens\":94,\"rows\":[[\"Oil temperature until warm\",\"Off\"]]}") != string::npos &&
+                             menu::act(4549, 1, false, 'a') == menu::kDone && theFile(pkg + "/decoder.oilwarm") == "80C\n" && chosen(menu::json('a'), 4547, 1) &&
+                             menu::act(4549, 2, false, 'a') == menu::kDone && theFile(pkg + "/decoder.oilwarm") == "176F\n" && chosen(menu::json('a'), 4547, 2) &&
+                             menu::act(4549, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/decoder.oilwarm") && menu::act(4549, 3, false, 'a') == menu::kUnknown);
+    update::put(pkg + "/decoder.oilwarm", "194 F\n", 0644);
+    check("oil temperature: F by hand", chosen(menu::json('a'), 4547, 2));
+    update::put(pkg + "/decoder.oilwarm", "", 0644);
+    check("oil temperature: an empty file", chosen(menu::json('a'), 4547, 1));
+    menu::act(4549, 0, false, 'a');
     // "Forward buttons": a list, a row's push switches its tick
     check("forward buttons", j.find("\"4170\":{\"action\":4172,\"rows\":[[0,\"MEDIA button\",\"Opens current music app\"],") != string::npos &&
                              menu::act(4172, 3, false, 'a') == menu::kDone && Has::f(pkg + "/push-long-home") && menu::act(4172, 0, false, 'a') == menu::kDone && Has::f(pkg + "/media-to-phone") &&

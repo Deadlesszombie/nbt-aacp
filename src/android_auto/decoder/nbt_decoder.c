@@ -1221,6 +1221,7 @@ static struct {
     int box_in;   /* the box is in the frame */
     int vol_in;   /* the volume popup is in the frame */
     int fps_in;   /* the frame rate overlay is in the frame */
+    int oil_in;   /* the oil temperature is in the frame */
     int notice_in;/* the stability notice is in the frame */
     int live;     /* the frame is in the mixer (uploaded, not aborted) */
     int upload;   /* the frame changed */
@@ -1263,6 +1264,17 @@ static struct {
     unsigned long last;   /* g_fps_shown at the last second */
     long long at;
 } g_fps = {0, -1, 0, 0, 0, 0};
+
+/* the oil temperature's state (oil_policy) */
+enum { OIL_W = 124, OIL_H = 48, OIL_EDGE = 21, OIL_Y = 12, OIL_RADIUS = 12 };
+static struct {
+    int on;               /* decoder.oilwarm */
+    int target;           /* warm from here on, degrees C */
+    int fahrenheit;       /* shown in F */
+    int warm;             /* -1 no value yet, 0 cold, 1 warm */
+    long long since;      /* at or over the target since (monotonic ms), 0 = below it */
+    int value, fill;      /* the number and the bar's pixels in the frame */
+} g_oil = {0, 80, 0, -1, 0, 0, 0};
 
 /* ---- where the overlays go (2026-12-03, not car-tested) ----
  * CarPlay's dock and Android Auto's rail, the phone's navigation bar, run down the driver's side of the picture
@@ -1485,7 +1497,7 @@ static void panel_open(void)
     g_panel.ok = 0;
     g_panel.shown = 0;
     g_sub_live = g_sub_failed = 0;
-    g_sub.box_in = g_sub.vol_in = g_sub.fps_in = g_sub.notice_in = g_sub.live = g_sub.upload = 0;
+    g_sub.box_in = g_sub.vol_in = g_sub.fps_in = g_sub.oil_in = g_sub.notice_in = g_sub.live = g_sub.upload = 0;
     g_fps.on = 0;
     g_fps.at = 0;
     g_fps.value = -1;
@@ -1570,7 +1582,7 @@ static void sub_commit(void)
     if (!g_sub.upload)
         return;
     g_sub.upload = 0;
-    if (!g_sub.box_in && !g_sub.vol_in && !g_sub.fps_in && !g_sub.notice_in) {
+    if (!g_sub.box_in && !g_sub.vol_in && !g_sub.fps_in && !g_sub.oil_in && !g_sub.notice_in) {
         if (g_sub.live) {
             g_sub.live = g_sub_live = 0;
             const int nvl = nv_lock();
@@ -1680,6 +1692,8 @@ static void vol_draw(void)
 static uint8_t g_fps_px[FPS_W * FPS_H];
 static int fps_x(void);
 static int fps_y(void);
+static uint8_t g_oil_px[OIL_W * OIL_H];
+static int oil_x(void);
 static void notice_on_top(void);
 
 /* Repaint only the part of a lower layer touched by the previous volume rectangle. */
@@ -1752,6 +1766,8 @@ static void vol_wipe(void)
         vol_restore(g_sub.x, g_sub.y, g_panel.w, g_panel.h, g_sub.last);
     if (g_sub.fps_in)
         vol_restore(fps_x(), fps_y(), FPS_W, FPS_H, g_fps_px);
+    if (g_sub.oil_in)
+        vol_restore(oil_x(), OIL_Y, OIL_W, OIL_H, g_oil_px);
     g_sub.vol_in = 0;
 }
 
@@ -1959,6 +1975,23 @@ static int round_cover(int col, int row, int w, int h, double r0, double inset)
     return in;
 }
 
+/* a text's coverage into cov (rows of w), its left at x and its top at top */
+static void text_cover(uint8_t* cov, int w, int h, const char* text, int x, int top)
+{
+    for (const char* t = text; *t; ++t) {
+        const int g = panel_glyph((unsigned char)*t);
+        const unsigned char* bits = panel_bits + panel_glyphs[g].offset;
+        const int gw = panel_glyphs[g].width, gx = x + panel_glyphs[g].left;
+        for (int row = 0; row < PANEL_FONT_HEIGHT; ++row)
+            for (int col = 0; col < gw; ++col) {
+                const int px = gx + col, py = top + row;
+                if (px >= 0 && px < w && py >= 0 && py < h && bits[row * gw + col] > cov[py * w + px])
+                    cov[py * w + px] = bits[row * gw + col];
+            }
+        x += panel_glyphs[g].advance;
+    }
+}
+
 static void fps_draw(int value, int w, int h)
 {
     char text[32];
@@ -1968,23 +2001,9 @@ static void fps_draw(int value, int w, int h)
         snprintf(text, sizeof(text), "%d fps", value);
     static uint8_t cov[FPS_W * FPS_H];
     memset(cov, 0, sizeof(cov));
-    int x = 0;
-    for (const char* t = text; *t; ++t)
-        x += panel_glyphs[panel_glyph((unsigned char)*t)].advance;
-    x = (FPS_W - x) / 2;
+    const int x = (FPS_W - panel_width(text)) / 2;
     const int top = (FPS_H - PANEL_FONT_HEIGHT) / 2;
-    for (const char* t = text; *t; ++t) {
-        const int g = panel_glyph((unsigned char)*t);
-        const unsigned char* bits = panel_bits + panel_glyphs[g].offset;
-        const int gw = panel_glyphs[g].width, gx = x + panel_glyphs[g].left;
-        for (int row = 0; row < PANEL_FONT_HEIGHT; ++row)
-            for (int col = 0; col < gw; ++col) {
-                const int px = gx + col, py = top + row;
-                if (px >= 0 && px < FPS_W && py >= 0 && py < FPS_H && bits[row * gw + col] > cov[py * FPS_W + px])
-                    cov[py * FPS_W + px] = bits[row * gw + col];
-            }
-        x += panel_glyphs[g].advance;
-    }
+    text_cover(cov, FPS_W, FPS_H, text, x, top);
     /* its corners opaque black (palette 0); while the stability notice has given entry 0 its text colour, near-black
      * VOL_TRACK instead */
     const int corner = g_notice_colour ? VOL_TRACK : 0;
@@ -2046,6 +2065,105 @@ static void fps_policy(long long now)
     g_fps.h = h;
 }
 
+/* ---- the oil temperature until the engine is warm ("Oil temperature until warm" in Display > Overlay) ----
+ * decoder.oilwarm in the package: the temperature the oil is warm from, "80" or "80C" in degrees C, "176F" in degrees F
+ * (shown in the same unit), empty = 80 C, kept within 40..130 C. A small box in the top right corner (above the trip box's
+ * usual place, inside the phone's navigation bar when that is on the right): the oil can, the temperature and a bar that
+ * fills up to the target. It goes once the oil has been at the target for OIL_HOLD_MS, and at once if it was warm from
+ * the start; it comes back only when the oil has cooled OIL_BACK degrees below it. The value is CDS
+ * engine.temperature's "oil" (TRIP_CDS_FILE, the trip box's); a car that does not send it shows nothing. */
+enum { OIL_HOLD_MS = 5000, OIL_BACK = 15, OIL_BAR_X = 12, OIL_BAR_Y = 37, OIL_BAR_H = 4,
+       OIL_GREY = (SUB_BOX_STEPS - 1) / 4 };   /* the outline and the bar's empty part, as the trip box's outline */
+
+static int oil_x(void)
+{
+    return g_sub.fw - OIL_EDGE - OIL_W - (g_lay.right ? g_lay.bar : 0) - g_mini;
+}
+
+static int nearest(double x) { return (int)(x < 0 ? x - 0.5 : x + 0.5); }
+
+/* decoder.oilwarm's text: the target in degrees C and the unit */
+static void oil_setting(const char* text, int* target, int* fahrenheit)
+{
+    int v = 80;
+    char unit = 'C';
+    const int n = sscanf(text, "%d %c", &v, &unit);
+    *fahrenheit = n == 2 && (unit == 'F' || unit == 'f');
+    if (n < 1)
+        v = 80;
+    else if (*fahrenheit)
+        v = nearest((v - 32) / 1.8);
+    *target = v < 40 ? 40 : v > 130 ? 130 : v;
+}
+
+/* a new value (degrees C): whether the box is wanted */
+static int oil_cold(double c, long long now)
+{
+    if (g_oil.warm < 0)
+        g_oil.warm = c >= g_oil.target;
+    if (g_oil.warm) {
+        if (c < g_oil.target - OIL_BACK) {
+            g_oil.warm = 0;
+            g_oil.since = 0;
+        }
+    } else if (c < g_oil.target)
+        g_oil.since = 0;
+    else if (!g_oil.since)
+        g_oil.since = now;
+    else if (now - g_oil.since >= OIL_HOLD_MS)
+        g_oil.warm = 1;
+    return !g_oil.warm;
+}
+
+/* opaque, in the trip box's colours (palette 1..9, decoder.panelbg): the entries after them change while the volume popup
+ * is in the picture */
+static void oil_draw(int value, int fill)
+{
+    char text[24];
+    snprintf(text, sizeof(text), I_OIL "%d\xb0%s", value, g_oil.fahrenheit ? "F" : "C");
+    static uint8_t cov[OIL_W * OIL_H];
+    memset(cov, 0, sizeof(cov));
+    text_cover(cov, OIL_W, OIL_H, text, (OIL_W - panel_width(text)) / 2, 6);
+    for (int row = 0; row < OIL_H; ++row)
+        for (int col = 0; col < OIL_W; ++col) {
+            const int cover = round_cover(col, row, OIL_W, OIL_H, OIL_RADIUS, 0);
+            const int inner = round_cover(col, row, OIL_W, OIL_H, OIL_RADIUS, 1);
+            int step = cover > inner ? OIL_GREY : cov[row * OIL_W + col] * (SUB_BOX_STEPS - 1) / 255;
+            if (row >= OIL_BAR_Y && row < OIL_BAR_Y + OIL_BAR_H && col >= OIL_BAR_X && col < OIL_W - OIL_BAR_X)
+                step = col < OIL_BAR_X + fill ? SUB_BOX_STEPS - 1 : OIL_GREY;
+            const int alpha = 15 * cover / 16;
+            g_oil_px[row * OIL_W + col] = alpha ? (uint8_t)(alpha << 4 | (SUB_BOX_FIRST + step)) : 0;
+        }
+}
+
+/* once a second: cds = TRIP_CDS_FILE's text */
+static void oil_policy(const char* cds, long long now)
+{
+    double c = 0;
+    const int have = cds_value(cds, "engine.temperature", "oil", &c) && c > -50 && c < 200;
+    const int cold = g_oil.on && have && oil_cold(c, now);
+    if (!cold || g_win.shown != 1) {
+        if (g_sub.oil_in) {
+            sub_put(oil_x(), OIL_Y, OIL_W, OIL_H, 0);
+            g_sub.oil_in = 0;
+            say("oil temperature: hidden (%s)", !g_oil.on ? "off" : !have ? "no value" : !cold ? "warm" : "window");
+        }
+        return;
+    }
+    const int room = OIL_W - 2 * OIL_BAR_X;
+    const int value = nearest(g_oil.fahrenheit ? c * 1.8 + 32 : c);
+    const int fill = c <= 0 ? 0 : c >= g_oil.target ? room : (int)(room * c / g_oil.target);
+    if (g_sub.oil_in && value == g_oil.value && fill == g_oil.fill)
+        return;
+    oil_draw(value, fill);
+    sub_put(oil_x(), OIL_Y, OIL_W, OIL_H, g_oil_px);
+    if (!g_sub.oil_in)
+        say("oil temperature: shown, %.0f C, warm from %d C", c, g_oil.target);
+    g_sub.oil_in = 1;
+    g_oil.value = value;
+    g_oil.fill = fill;
+}
+
 /* the first word of a small file: "left" / "right" -> 0 / 1; -1 neither or no file */
 static int side_of(const char* path)
 {
@@ -2102,6 +2220,8 @@ static void layout_poll(void)
         vol_clear();
     if (fps_in)
         sub_put(fps_x(), fps_y(), FPS_W, FPS_H, 0);
+    if (g_sub.oil_in)
+        sub_put(oil_x(), OIL_Y, OIL_W, OIL_H, 0);
     box_take();
     g_lay.right = right;
     g_lay.bar = bar;
@@ -2117,6 +2237,8 @@ static void layout_poll(void)
     }
     if (fps_in)
         sub_put(fps_x(), fps_y(), FPS_W, FPS_H, g_fps_px);
+    if (g_sub.oil_in)
+        sub_put(oil_x(), OIL_Y, OIL_W, OIL_H, g_oil_px);
     say("overlays: %s's navigation bar on the %s, %d px; trip box on the %s%s (box at %d,%d, volume at %d,%d, frame "
         "rate at %d,%d)", g_carplay ? "CarPlay" : "Android Auto", right ? "right" : "left", g_lay.bar,
         left ? "left" : "right", left != right ? ", next to the bar" : "", g_sub.x, g_sub.y, g.x, g.y, fps_x(),
@@ -2924,6 +3046,25 @@ static void settings_poll(long long now)
         fps_policy(now);
     else
         g_fps.at = 0;
+    char oil[16] = "";
+    const int oil_on = access(RT_DIR "/decoder.oilwarm", F_OK) == 0;
+    int target, fahrenheit;
+    panel_read(RT_DIR "/decoder.oilwarm", oil, sizeof(oil));
+    oil_setting(oil, &target, &fahrenheit);
+    if (oil_on != g_oil.on || (oil_on && (target != g_oil.target || fahrenheit != g_oil.fahrenheit))) {
+        g_oil.on = oil_on;
+        g_oil.target = target;
+        g_oil.fahrenheit = fahrenheit;
+        g_oil.warm = -1;
+        g_oil.since = 0;
+        g_oil.fill = -1;   /* drawn again */
+        say("oil temperature until warm: %s, from %d C, in %s", oil_on ? "on" : "off", target, fahrenheit ? "F" : "C");
+    }
+    if (g_oil.on || g_sub.oil_in) {
+        char cds[1200];
+        panel_read(TRIP_CDS_FILE, cds, sizeof(cds));
+        oil_policy(cds, now);
+    }
 }
 
 /* every window policy round (main thread). The box: drawn every second (the short-term average speed integrates
@@ -2936,7 +3077,7 @@ static void panel_policy(void)
         return;
     if (g_sub_failed) {   /* the picture first: nothing more in it for the rest of this program */
         say("panel: VideoRenderFrame failed with the subpicture in the picture, box, volume and notice off");
-        g_sub.box_in = g_sub.vol_in = g_sub.fps_in = g_sub.notice_in = 0;
+        g_sub.box_in = g_sub.vol_in = g_sub.fps_in = g_sub.oil_in = g_sub.notice_in = 0;
         g_sub.upload = 1;
         sub_commit();
         g_panel.ok = 0;
