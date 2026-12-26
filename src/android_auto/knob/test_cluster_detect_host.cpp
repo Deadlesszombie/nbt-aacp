@@ -210,6 +210,8 @@ int main() {
         c.update(2000, 2414);
         c.judgeAnew();
         check("another setting counts at once", !c.update(2000, 1127) && !c.update(100, 0));
+        check("the readout first, but not near a turn", delayed(4999, 5000, 1500) && delayed(4999, 5000, -1) && !delayed(5000, 5000, 1500) && !delayed(100, 5000, 300));
+        check("its seconds: none for nonsense", delaySeconds(-1) == 0 && delaySeconds(0) == 0 && delaySeconds(10) == 10 && delaySeconds(500) == 0);
         check("no limit is never near by itself", !c.update(100, kNone));
     }
     printf("%d/%d checks passed\n", g_n - g_fail, g_n);

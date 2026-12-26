@@ -306,6 +306,14 @@ bool readNearFast(int& limit, int& kmh) {
     kmh = nearturn::cutoff(v);
     return got && nearturn::fastLine(b, limit);
 }
+// The readout stays first for so many seconds after a change from the HUD to the cluster (M1 to M2); the file's number,
+// not at all without it
+const char* const kMDelay = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-m-delay";
+int readMDelay() {
+    int s = -1;
+    if (FILE* f = fopen(kMDelay, "r")) { if (fscanf(f, "%d", &s) < 1) s = -1; fclose(f); }
+    return nearturn::delaySeconds(s);
+}
 double carSpeed() {   // km/h, -1 unknown
     char b[2048];
     FILE* f = fopen(kTripCds, "r");
@@ -2283,14 +2291,15 @@ int main(int argc, char** argv) {
         // long as the redraw below waits, so that several presses end in one change and one picture
         const bool routed = want;
         if (g_6wa && !colourHud) {
-            static int slow = -1, quick = -1, from = 0, raw = -2, rawW = 0; static bool inCluster = false, bySpeed = false, fast = false;
-            static nearturn::Near turn; static long long nextRead = 0, nextSpeed = 0, rawAt = 0;
+            static int slow = -1, quick = -1, from = 0, delay = 0, settled = -1, raw = -2, rawW = 0; static bool inCluster = false, bySpeed = false, fast = false;
+            static nearturn::Near turn; static long long nextRead = 0, nextSpeed = 0, rawAt = 0, delayTill = 0;
             if (t >= nextRead) {
                 nextRead = t + 2000;
                 const int slow0 = slow, quick0 = quick; const bool by0 = bySpeed, m = m_car("") != 0;
                 slow = m ? readNearOnly() : -1;
                 quick = -1;
                 bySpeed = m && readNearFast(quick, from);
+                delay = m ? readMDelay() : 0;
                 if (!bySpeed) fast = false;
                 if (slow != slow0 || quick != quick0 || bySpeed != by0) turn.judgeAnew();
             }
@@ -2306,11 +2315,17 @@ int main(int argc, char** argv) {
                 rawAt = raw < 0 ? 0 : t;   // the first word: at once
                 raw = now; rawW = w;
             }
-            if (!rawAt || t - rawAt >= 300) inCluster = cdetect::besideHud(raw);
+            if (!rawAt || t - rawAt >= 300) {
+                inCluster = cdetect::besideHud(raw);
+                if (inCluster && settled > 0 && cdetect::onHud(settled, 0, 0)) delayTill = t + delay * 1000LL;
+                settled = raw;
+            }
             const bool near = turn.update(want ? n.dist : -1, limit);
-            const bool hold = want && limit >= 0 && inCluster && !near;
+            const bool wait = nearturn::delayed(t, delayTill, n.dist);
+            if (!wait) delayTill = 0;   // a turn came near: over for this change
+            const bool hold = want && inCluster && (wait || (limit >= 0 && !near));
             if (hold != held) {
-                if (want) printf("%9.3f [cluster] near-only: %s (%lld m)\n", t / 1000.0, hold ? "the cluster left to the car" : "guidance shown", n.dist);
+                if (want) printf("%9.3f [cluster] near-only: %s (%lld m)\n", t / 1000.0, !hold ? "guidance shown" : wait ? "the cluster left to the car, just moved there" : "the cluster left to the car", n.dist);
                 held = hold;
                 heldAt = held ? t : 0;
             }
