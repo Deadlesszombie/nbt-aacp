@@ -742,6 +742,28 @@ static void testMenu() {
     // "Clicking the BMW app should": bmw-app, none for BACK
     check("BMW app", menu::act(4169, 1, false, 'a') == menu::kDone && theFile(pkg + "/bmw-app") == "menu\n" && menu::act(4169, 2, false, 'a') == menu::kDone && theFile(pkg + "/bmw-app") == "fav8\n" &&
                      menu::act(4169, 3, false, 'a') == menu::kDone && theFile(pkg + "/bmw-app") == "none\n" && menu::act(4169, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/bmw-app"));
+    // the rows of an M car: by its VIN (the plugin's file) or by hand
+    const string byVin = at + M_CAR_FILE, byHand = at + M_CAR_ON, not1 = at + M_CAR_OFF;
+    struct M { static bool hidden() { return menu::json('a').find("\"hidden\":[4230") != string::npos; } };
+    check("M View: hidden in other cars", M::hidden());
+    update::put(byVin, "", 0644);
+    check("M View: there in an M car", !M::hidden());
+    update::put(not1, "", 0644);
+    check("M View: hidden by hand", M::hidden());
+    unlink(byVin.c_str());
+    update::put(byHand, "", 0644);
+    check("M View: there by hand, m-car over m-car-off", !M::hidden());
+    unlink(byHand.c_str()); unlink(not1.c_str());
+    // "Show directions": metres in cluster-near-only, none for Always; metres written by hand show as the nearest
+    check("show directions", j.find("\"4180\":{\"opens\":79,\"rows\":[[\"Show directions\",\"Always\"]]}") != string::npos &&
+                             menu::act(4189, 2, false, 'a') == menu::kDone && theFile(pkg + "/cluster-near-only") == "2414\n" && chosen(menu::json('a'), 4187, 2) &&
+                             menu::act(4189, 8, false, 'a') == menu::kDone && theFile(pkg + "/cluster-near-only") == "0\n" && chosen(menu::json('a'), 4187, 8) &&
+                             menu::act(4189, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/cluster-near-only") && menu::act(4189, 9, false, 'a') == menu::kUnknown);
+    update::put(pkg + "/cluster-near-only", "2400\n", 0644);
+    check("show directions: metres by hand", chosen(menu::json('a'), 4187, 2));
+    update::put(pkg + "/cluster-near-only", "", 0644);
+    check("show directions: an empty file", chosen(menu::json('a'), 4187, 7));
+    menu::act(4189, 0, false, 'a');
     // "Forward buttons": a list, a row's push switches its tick
     check("forward buttons", j.find("\"4170\":{\"action\":4172,\"rows\":[[0,\"MEDIA button\",\"Opens current music app\"],") != string::npos &&
                              menu::act(4172, 3, false, 'a') == menu::kDone && Has::f(pkg + "/push-long-home") && menu::act(4172, 0, false, 'a') == menu::kDone && Has::f(pkg + "/media-to-phone") &&

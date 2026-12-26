@@ -54,9 +54,19 @@ Options marked **\*** take effect after a restart (**System** > **Reboot**). You
 |---|---|---|
 | Show directions in cluster / HUD | Turn arrow, distance and street in the instrument cluster and the head-up display ([docs/CLUSTER-GUIDANCE.md](CLUSTER-GUIDANCE.md)). | On |
 | Show speed limit | Waze only: the speed limit sign on Waze's map next to the arrow, while the map is on screen. It's the map's limit, not the car's own sign. | Off |
+| M View | M cars only, with a 6WA-extended cluster and a head-up display: when the directions may cover the cluster's Engine / EDC / Steering readout while M view is on the HUD (below). | |
 | Mute audio when announcing navigation | The same option as in Sound. | Off |
 | Offer CarPlay / Android Auto data from vehicle's GPS \* | The phone's maps take the car's position instead of the phone's GPS. CarPlay also gets the car's speed and, where the car gives wheel and yaw data, a position in tunnels ([details](CARPLAY.md#the-cars-gps)). | Off |
 | Dead reckoning | What was learned of your car's wheels and turns for tunnels. **Reset dead reckoning learning** starts again. Greyed out without the option above. | |
+
+### M View
+
+An M car shows its M view on the HUD, and the directions move into the cluster, where they cover the readout. The HUD's own
+directions are not changed. Takes effect within 2 seconds.
+
+| Option | What it does | Default |
+|---|---|---|
+| Show directions | How near a turn: Always, from 2 miles (3.2 km) to 0.2 miles (300 m), or Never (on the HUD only). | Always |
 
 ## System
 
