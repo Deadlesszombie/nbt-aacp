@@ -151,6 +151,8 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
   `5C78` the guidance is on the HUD, `5C7C` the HUD is on but the guidance is in the cluster (F82).
   With `5C7C` the picture goes into 0x05 / 0x06 at its full size, as BMW's own navigation sends it on an F34 (69): the cluster
   shows nothing of 0x09 / 0x0A there (F82, 268): car (F82). With the HUD off it stays in 0x09 / 0x0A (F33).
+  With lanes the picture is smaller there (0.66, the arrow at 86,52), as the lane row lay below the pair: car (F82, parked, 3, 5 and
+  8 lanes). It shows about x 21 to 154 whole and fades out beside that, so a wide row ends at x 153: host.
   An F33 names a new size at each move but never sends the word (268), so whichever changed last counts, and the word is
   asked for again after a new size: car (F33).
   The HUD's size is then `0.66,58,45`, which fits on an F34, an F82 and two F32s (69, 70, 240, 45).
