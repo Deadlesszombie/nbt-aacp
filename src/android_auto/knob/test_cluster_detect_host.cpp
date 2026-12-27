@@ -184,6 +184,13 @@ int main() {
     check("the HUD off or no word: as it is", cdetect::placeWord(0x1C78 & 0x4004, true, 184, 94) == 0 && cdetect::placeWord(-1, true, 184, 94) == -1);
     check("an M car's VIN begins with WBS", vin_m_car("{\"VIN\":\"WBS3A5C50CF256985\"}") == 1 && vin_m_car("wbs3a5c50cf256985") == 1 &&
           vin_m_car("{\"VIN\":\"WBA3A5C50CF256985\"}") == 0 && vin_m_car("F256985") == -1 && vin_m_car("") == -1);
+    {   // the lane row in BMW's picture: x 31..164 for three lanes (the F82's log), to 196 at most, y to 160
+        const double s = cdetect::kLaneFitScale, y = cdetect::kLaneFitY;
+        check("lanes beside the HUD: the picture's top and the lane row inside its 120 lines", y + (0 - 72) * s >= 0 && y + (160 - 72) * s <= 114);
+        check("... three lanes: the arrow keeps its x", cdetect::laneFitX(164) == 86 && 86 + (164 - 86) * s <= 145);
+        const double x = cdetect::laneFitX(196);
+        check("... eight lanes: moved to the left, inside its 145", x < 86 && x + (196 - 86) * s <= 145 && x + (0 - 86) * s >= 0);
+    }
     check("no word: by the size", cdetect::onHud(-1, 184, 94) && !cdetect::onHud(-1, 226, 160) && !cdetect::onHud(-1, 0, 0));
     // how near a turn the guidance may cover the M readout, by the speed (near_turn.hpp)
     {
