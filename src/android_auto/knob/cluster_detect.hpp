@@ -133,5 +133,10 @@ inline int placeWord(int state, bool sizeNewer, int w, int h) {
 // The HUD on, the guidance in the cluster: BMW's navigation draws its picture into the small pair 0x05 / 0x06 there, at its full
 // size (F34, factory trace, discussion 69). The cluster takes the wide pair 0x09 / 0x0A too, but shows nothing of it (F82, 268)
 inline bool besideHud(int state) { return state > 0 && (state & 0x4004) == 0x4004; }
+// That pair is about 145 x 120, but BMW's lane row lies at y 128..160 of its picture: the F82 showed the arrow and no lanes (268).
+// So with lanes the whole picture is smaller there, the arrow's middle (86, 72) moved up to y 52. right: the lane row's right end;
+// a row of many lanes, too wide even so, moves the picture to the left
+const double kLaneFitScale = 0.66, kLaneFitY = 52;
+inline double laneFitX(int right) { const double x = 144 - (right - 86) * kLaneFitScale; return x < 86 ? x : 86; }
 
 }  // namespace cdetect
