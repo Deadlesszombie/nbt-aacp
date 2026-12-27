@@ -43,7 +43,7 @@ int aead_open(const unsigned char key[32], const unsigned char nonce[12], const 
     (void)key; (void)nonce; (void)aad; (void)aadn; (void)in; (void)n; (void)out;
     return -1;
 }
-int audio_format(unsigned long long format, int* codec, int* rate, int* channels) { (void)format; (void)codec; (void)rate; (void)channels; return -1; }
+int audio_format(unsigned long long format, int* codec, int* rate, int* channels) { (void)format; *codec = CODEC_LPCM; *rate = 44100; *channels = 2; return 0; }
 struct bp* bp_add(struct bp* array, struct bp* v) { (void)array; return v; }
 struct bp* bp_dict(void) { return 0; }
 struct bp* bp_int(long long v) { (void)v; return 0; }
@@ -274,6 +274,29 @@ static void exact_checks(void)
     check(!bad, "left-only noise: the right channel stays digital silence (outside the prompt)");
 }
 
+/* 10b. discussion 235 (car 2026-12-22): Siri (stream 100) starts while the navigation stream (101) is still open. Both
+ * used to go packet by packet into one queue: heard in alternating pieces, and Siri late by the time of the overlap */
+static void two_prompts_check(void)
+{
+    const unsigned out = N / 2, pack = 330;
+    const unsigned char key[32] = {0};
+    unsigned short port;
+    unsigned i, k, bad = 0;
+    char what[160];
+    fresh(MULTI_RATE);
+    (void)audio_stream_open(100, "speechRecognition", 0, 0, key, &port, &port);   /* (no sockets here: only set up) */
+    (void)audio_stream_open(101, "default", 0, 0, key, &port, &port);
+    for (i = 0; i < out / pack + 2; ++i)
+        for (k = 0; k < 2 * pack; ++k)
+            resample(&g_s[k / pack], &g_q[g_s[k / pack].queue], k < pack ? 5000 : 300, k < pack ? -5000 : 40);
+    fill_multi(g_big, out);
+    for (k = 256; k < out; ++k)
+        bad += g_big[MULTI_CHANNELS * k] != 5300 || g_big[MULTI_CHANNELS * k + 1] != -4960;
+    snprintf(what, sizeof(what), "Siri over an open navigation stream: added, not in turns (%u of %u frames wrong)", bad,
+             out - 256);
+    check(!bad, what);
+}
+
 static void no_click_check(void)
 {
     /* 11. going above 0 dB (0 -> +3 dB) with a 1 kHz tone at -12 dBFS: the dry sound crosses to the limiter's in the
@@ -456,6 +479,41 @@ static void fake_mix(short* o, unsigned frames)
         o[i] = g_fake[(g_fake_at++) % (2 * 4096)];
 }
 
+/* the write flags of the first three packages of an 8-channel (f3) or a stereo output */
+static uint32_t g_flags[3];
+static unsigned g_writes;
+static int dev_ready(void* h) { (void)h; return 0; }
+static int dev_buffer(void* h, void** b, size_t* n)
+{
+    static short pkg[2048];
+    (void)h;
+    *b = pkg;
+    *n = sizeof(pkg);
+    return 0;
+}
+static int dev_write(void* h, const void* b, size_t n, uint32_t flags)
+{
+    (void)h, (void)b, (void)n;
+    g_flags[g_writes++] = flags;
+    return 0;
+}
+static void silence(short* o, unsigned frames) { (void)o, (void)frames; }
+static void three_writes(int multich)
+{
+    struct out o;
+    memset(&o, 0, sizeof(o));
+    o.name = "test";
+    o.multich = multich;
+    o.frame_bytes = multich ? 2 * MULTI_CHANNELS : 4;
+    o.buffers = 11;
+    g_a2i.notification = dev_ready;
+    g_a2i.buffer = dev_buffer;
+    g_a2i.write = dev_write;
+    g_writes = 0;
+    while (g_writes < 3)
+        pump(&o, silence);
+}
+
 int main(void)
 {
     static const double tones[] = {1000, 5000, 10000, 15000, 18000};
@@ -479,7 +537,8 @@ int main(void)
         same = q_take(&g_q[Q_MEDIA], &l, &r) && l == in[2 * i] && r == in[2 * i + 1];
     check(same, "44.1 kHz stream, 44.1 kHz mix: every frame unchanged (noise, both channels)");
 
-    /* 2. the output's step at the mix's own rate: the mix as it is, on channels 0 and 1 of 8 */
+    /* 2. the output's step at the mix's own rate: the mix as it is, on channels 0 / 1 and 2 / 3 of 8 (2013 software
+     * plays 2 / 3 of f3's input, 2014 software 0 / 1) */
     fresh(MULTI_RATE);
     for (i = 0; i < 2 * 4096; ++i)
         g_fake[i] = (short)noise();
@@ -490,9 +549,13 @@ int main(void)
         unsigned ch;
         same = g_out[MULTI_CHANNELS * i] == g_fake[2 * i] && g_out[MULTI_CHANNELS * i + 1] == g_fake[2 * i + 1];
         for (ch = 2; ch < MULTI_CHANNELS; ++ch)
-            same = same && g_out[MULTI_CHANNELS * i + ch] == 0;
+            same = same && g_out[MULTI_CHANNELS * i + ch] == (ch < 4 ? g_fake[2 * i + ch - 2] : 0);
     }
-    check(same, "output step at the mix's rate: every frame unchanged, channels 2..7 silent");
+    check(same, "output step at the mix's rate: every frame unchanged, on channels 0 / 1 and 2 / 3, 4..7 silent");
+    three_writes(1);
+    check(g_flags[0] == 0xb0100800u && !g_flags[1] && !g_flags[2], "f3's input: the first package says stereo, 44.1 kHz");
+    three_writes(0);
+    check(!g_flags[0] && !g_flags[1] && !g_flags[2], "a stereo input: no layout");
 
     /* 3. a tone the whole way, at both mix rates */
     printf("      tone      mix 44.1 kHz: level, rest      mix 48 kHz (as it was): level, rest\n");
@@ -555,6 +618,7 @@ int main(void)
     }
 
     exact_checks();
+    two_prompts_check();
     no_click_check();
     crossover_checks();
     converted_checks();

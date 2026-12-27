@@ -637,6 +637,9 @@ static int gcf_call(const char* fmt, ...)
 
 #define REGISTER_AA "BSS_GAP_SppUuidRegister name='" AA_BT_SERVICE "' uuidReg='" AA_BT_UUID "' uuidCon='' type=DevB"
 #define REGISTER_IAP "BSS_GAP_SppUuidRegister name='" IAP_SERVICE "' uuidReg='' uuidCon='" IAP_UUID "' type=DevA"
+/* an NBT of 2012 (NBT_C12341I, discussion 238) refuses the empty uuidReg: the car's own iAP UUID there */
+#define REGISTER_IAP_2012 "BSS_GAP_SppUuidRegister name='" IAP_SERVICE "' uuidReg='00000000-deca-fade-deca-deafdecacaff' uuidCon='" IAP_UUID "' type=DevA"
+static const char* g_register_iap = REGISTER_IAP;
 
 /* a UUID into the stack; when a killed run left ours there, that one goes first. 1 registered, -1 it is there under
  * another name (BSS_GAP_ERROR_DEFAULT also then), 0 not */
@@ -730,7 +733,7 @@ static int prep_step(const char* buf, int reg)
     }
     pthread_mutex_unlock(&g_m);
     if (!reg) {
-        call = gcf_call("%s", kind == 1 ? REGISTER_IAP : REGISTER_AA);
+        call = gcf_call("%s", kind == 1 ? g_register_iap : REGISTER_AA);
         pthread_mutex_lock(&g_m);
         if (g_prep.kind == kind && g_prep.step == 2 && g_prep.call == 0)
             g_prep.call = call;
@@ -781,6 +784,8 @@ static void service_request(const char* buf)
     int allowed;
     gcf_quoted(buf, "service", svc, sizeof(svc));
     gcf_quoted(buf, "address", addr, sizeof(addr));
+    if (!strcmp(svc, IAP_SERVICE))
+        puts("IAP_BT_SERVICE_REQUEST the iPhone asks by itself: not answered, we connect");
     if (strcmp(svc, AA_BT_SERVICE) != 0 || !addr[0])
         return;
     allowed = aa_bt_allowed(addr, shape, sizeof(shape));
@@ -990,7 +995,7 @@ void aa_bt_tick(void)
     const long long now = now_ms();
     const int waits = carplay_waits(), coming = aa_on_its_way();
     char request[64] = "";
-    int ours, up, idle, iap_h = -1, drop = -1, do_list = 0, do_ticked = 0, do_reg = 0, renew = 0;
+    int ours, up, idle, iap_h = -1, unticked, drop = -1, do_list = 0, do_ticked = 0, do_reg = 0, renew = 0;
     const int node = access(IAP_DEV_PATH, F_OK) == 0;
 
     if (!g_ready)
@@ -1017,6 +1022,7 @@ void aa_bt_tick(void)
         puts("IAP_BT_GONE");
     }
     iap_h = g_iap_handle;
+    unticked = iap_h >= 0 && !aa_bt_allowed(g_iap_address, 0, 0);
     if (ours && up && waits && !coming && !request[0] && !node && g_iap_call < 0 && g_iap_handle < 0 &&
         now >= g_list_next) {
         if (g_list_sent) {   /* the last one was not answered */
@@ -1053,7 +1059,11 @@ void aa_bt_tick(void)
         aa_accept(request);
     if (drop >= 0)
         gcf_call("BSS_USPP_Disconnect handle=%d", drop);
-    if (iap_h >= 0 && waits && now >= g_reclaim_next) {   /* BMW's iPod driver has our channel open: made anew */
+    if (unticked && now >= g_reclaim_next) {   /* its CarPlay starts went on over it (car 2026-12-25) */
+        puts("IAP_BT_UNTICKED the iPhone is not ticked for wireless any more: disconnected");
+        gcf_call("BSS_USPP_Disconnect handle=%d", iap_h);
+        g_reclaim_next = now + 20000;
+    } else if (iap_h >= 0 && waits && now >= g_reclaim_next) {   /* BMW's iPod driver has our channel open: made anew */
         char b[8] = "";
         FILE* f = fopen(NBT_BT_WAIT, "r");
         if (f) {
@@ -1069,7 +1079,7 @@ void aa_bt_tick(void)
     }
     if (do_reg) {
         pthread_mutex_lock(&g_m);   /* over the calls too: an answer finds its id */
-        g_iap_reg_call = gcf_call(REGISTER_IAP);
+        g_iap_reg_call = gcf_call("%s", g_register_iap);
         g_aa_dereg_call = renew ? gcf_call("BSS_GAP_SppUuidDeregister name='" AA_BT_SERVICE "'") : -1;   /* deregister_answer() registers it */
         g_aa_reg_call = renew ? -1 : gcf_call(REGISTER_AA);
         g_reg_sent = now;
@@ -1209,7 +1219,11 @@ static int bt_run(int say)
 
     /* iAP first: once Android Auto's is there a phone may ask, and waiting for an answer would lose that */
     attempted = 1;
-    iap = register_uuid(scp_fd, IAP_SERVICE, REGISTER_IAP, buf, sizeof(buf), say);
+    iap = register_uuid(scp_fd, IAP_SERVICE, g_register_iap, buf, sizeof(buf), say);
+    if (!iap && strstr(buf, "ERROR_INVALID_PARAM")) {
+        g_register_iap = REGISTER_IAP_2012;
+        iap = register_uuid(scp_fd, IAP_SERVICE, g_register_iap, buf, sizeof(buf), say);
+    }
     registered = register_uuid(scp_fd, AA_BT_SERVICE, REGISTER_AA, buf, sizeof(buf), say) == 1;
     if (g_stop || (!registered && iap != 1))   /* two errors say nothing about the coding */
         goto cleanup;   /* the car's Bluetooth is not up yet: again soon */

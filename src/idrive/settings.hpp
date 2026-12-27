@@ -85,11 +85,12 @@ const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start"
 // 2026-12-21 (owner: devices are chosen one by one, the cluster's options are automatic) also gate-on ("Connect
 // automatically"), wifi.off, wifi-onboard.on, bmw-to-fav8 (now bmw-app), hud-lanes, hud.on, hud-modern-3d,
 // hud-top-mode, nav-street-name and decoder.screennav; since 2026-12-22 wifi-aa (the wireless program is chosen by
-// the phone that comes); since 2026-12-23 resume-back-off (now resume-back, off by default).
+// the phone that comes); since 2026-12-23 resume-back-off (now resume-back, off by default);
+// since 2026-12-26 speedlock-exempt (speedLockHook does it without being asked).
 const char* const kOldFlags[]={"anamorph","center800","classic","decoder.hw","start-at-boot.off","nav-off","maintain-bt-off",
                                "call-to-carplay","carplay.480","audio-resample","wifi-onboard.off",
                                "gate-on","wifi.off","wifi-onboard.on","bmw-to-fav8","hud-lanes","hud.on","hud-modern-3d",
-                               "hud-top-mode","nav-street-name","decoder.screennav","wifi-aa","resume-back-off"};
+                               "hud-top-mode","nav-street-name","decoder.screennav","wifi-aa","resume-back-off","speedlock-exempt"};
 static inline void pkgPath(const char* name,char* out,size_t size) { snprintf(out,size,"%s%s%s",g_top,kPkgDir,name); }
 // a flag is its file; two of them say it in the file: decoder.panelsize "full" (the large overlay), decoder.speedlimit
 // "both" (the sign in the cluster and the HUD; any content counts as on, as its readers take it)
@@ -324,7 +325,7 @@ static inline void writeGainLive(int i) {
 }
 const unsigned kAboutSlotModel[2]={1041,1043}, kAboutButton=1044, kAboutButtonModel=1046, kSlotAskModel=1051;
 const unsigned kLogModel[4]={1098,1099,1100,1101};   // Logging's grey lines
-const long long kLogLimit=20LL*1024*1024;   // native_service's LOG_LIMIT
+const long long kLogLimit=20LL*1024*1024;   // native_service's log_limit: 10 MB each for logs and logs.prev
 // the session logs and the bytes of one logs folder (missing: nothing)
 static inline void logCount(const char* dir,int* sessions,long long* bytes) {
     DIR* d=opendir(dir);

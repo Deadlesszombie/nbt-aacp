@@ -14,6 +14,7 @@
 #ifndef PDC_STATE_HPP
 #define PDC_STATE_HPP
 
+#include <string.h>
 #include "oe_probe.hpp"
 
 enum {
@@ -46,13 +47,13 @@ inline bool cameraDisplayOpening(int macroApp, bool open, const int apps[3], boo
     return open && (macroApp == apps[0] || (overOurPage && oeIsMacroApp(macroApp, apps)));
 }
 
-// iDrive opening its park display again while it still counts as on: the return to our page saved by the first open
-// stays. Car F06 (discussion 151, three of four cycles): a second open=1 2.6 to 2.9 s after the first, with
-// holdFocused=0 (the first had taken the focus), saved no return, and at the close iDrive did not bring our page back
-// within 6 s. From pawel20let-jpg's F06-001 patch.
-inline bool preserveParkReturn(int macroApp, int parkApp, bool pdcOn, bool savedHold)
+// iDrive opening its park display again, or another camera display, while it still counts as on: the return to our page
+// saved by the first open stays. Car F06 (discussion 151, three of four cycles): a second open=1 2.6 to 2.9 s after the
+// first, with holdFocused=0 (the first had taken the focus), saved no return, and at the close iDrive did not bring our
+// page back within 6 s. From pawel20let-jpg's F06-001 patch; the other displays since discussion 230 (F11).
+inline bool preserveParkReturn(bool pdcOn, bool savedHold)
 {
-    return macroApp == parkApp && pdcOn && savedHold;
+    return pdcOn && savedHold;
 }
 
 // The parking display closes: back to our page? saved: our page was under it, or a phone connected meanwhile and "Bring
@@ -73,6 +74,14 @@ inline bool parkCloseToOurs(int saved, bool running, bool driverKey)
 inline bool parkOpenCounts(bool inMacro, bool ourPageFocused)
 {
     return !inMacro || ourPageFocused;
+}
+
+// a button asks for our page (nbt_knob's show request: a redirected MEDIA / TEL / NAV, a long BACK) while the side view or
+// night vision counts as on: over. Neither says so when the driver leaves it with MENU, and every press was dropped until our
+// page came up another way (harryberlin's F11, discussion 293: 355.231 to 374.913). Never the rear camera's display.
+inline bool buttonEndsCamera(bool pdcOn, bool sideOnly, const char* why)
+{
+    return pdcOn && sideOnly && (!strncmp(why, "redirec", 7) || !strncmp(why, "back", 4));   // why: 7 characters are read
 }
 
 // our page got the focus while the parking assistant counts as on: over when it has been on for kPdcFocusMinMs, in R

@@ -31,6 +31,7 @@
  */
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/wait.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -41,6 +42,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <utime.h>
 #include <dirent.h>
 #include <strings.h>
 #include "nbt_devices.h"
@@ -50,6 +52,7 @@
 #define HMI_STATE_FILE "/fs/ram3/nbt-aa-state"
 #define HMI_STEP_FILE "/fs/ram3/nbt-aa-step"
 #define NBT_CP_BT_WAIT "/fs/ram3/nbt-cp-bt-wait"   /* BT_WAIT_FLAG (cp.h): there while nbt_carplay waits for a phone */
+#define NBT_CP_SESSION "/fs/ram3/nbt-cp-session"   /* SESSION_FLAG (cp.h): there once the iPhone's session has opened */
 #define HMI_REQUEST_FILE "/fs/ram3/nbt-aa-request"
 #define CINEMO_LIBRARY_PATH "/opt/mm/lib/cinemo:/opt/mm/lib:/lib:/usr/lib"
 #define SYSTEM_LIBRARY_PATH "/opt/sys/lib:/lib:/usr/lib"
@@ -112,14 +115,14 @@ static int alive(Child* c)
     return r == 0;
 }
 
-/* stop a child and its whole process group: SIGTERM, up to 5 s grace, then SIGKILL */
-static void end(Child* c)
+/* stop a child and its whole process group: SIGTERM, up to grace ms, then SIGKILL */
+static void end_within(Child* c, int grace)
 {
     long long until;
     if (!alive(c))
         return;
     kill(-c->pid, SIGTERM);
-    until = ms() + 5000;
+    until = ms() + grace;
     while (alive(c) && ms() < until)
         usleep(20000);
     if (alive(c)) {
@@ -131,102 +134,74 @@ static void end(Child* c)
     }
 }
 
+static void end(Child* c)
+{
+    end_within(c, 5000);
+}
+
 /* ---- the programs' logs ------------------------------------------------------------------------------------------
  * Each log starts with one line saying what wrote it (user 2026-12-07: "so we know what we are debugging"): the log's
  * name, the date, the package version and slot (NBT_AA_VERSION / NBT_AA_SLOT, from boot.sh) and the command line.
  * Persistent logging (Advanced > Logging, user 2026-12-07, off by default; boot.sh sets NBT_AA_LOG_DIR to the package's
- * logs folder when it is on): the session programs' logs (LOG_KINDS) go there instead of RAM, written as they happen,
- * so they survive a crash or a sudden restart of the head unit (car 2026-12-07: a graphics driver crash, and the
- * session's logs were gone with the RAM). That folder and the one of the start before (logs.prev, boot.sh) are kept
- * under LOG_LIMIT: before each session log is opened, the oldest session logs go first (never the newest of a kind,
- * which may still be written). About 4 KB a minute per CarPlay session (car 2026-12-03), so the limit is rarely met. */
-#define LOG_LIMIT (20LL * 1024 * 1024)
-static const char* const LOG_KINDS[] = {"carplay-", "nbt_decoder-", "capture-", "decoder-", "hwvideo-"};
-#define LOG_KIND_COUNT ((int)(sizeof(LOG_KINDS) / sizeof(LOG_KINDS[0])))
-static const char* g_log_dir;                 /* NBT_AA_LOG_DIR, or 0: every log in RAM (the runtime directory) */
-static char g_log_newest[LOG_KIND_COUNT][48]; /* the newest log of each kind, kept by log_trim */
+ * logs folder when it is on): the session programs' logs go there instead of RAM, written as they happen, so they
+ * survive a crash or a sudden restart of the head unit (car 2026-12-07: a graphics driver crash, and the session's logs
+ * were gone with the RAM). */
+static const char* g_log_dir;   /* NBT_AA_LOG_DIR, or 0: every log in RAM (the runtime directory) */
+#define LOG_SESSIONS 20         /* then the names start over (carplay-0.log), so a phone that connects over and over fills nothing */
 
-static int log_kind(const char* name)
+/* The logs in dir whose names begin with prefix take more than limit together: the biggest loses its middle. /fs/ram3 is
+ * 35 MB, shared with iDrive (simex31, PR 205); a drive writes about 1 MB an hour (car 2026-12). In place, so it works on a
+ * full disk; the writer goes on at the new end (O_APPEND). */
+static void log_limit(const char* dir, const char* prefix, off_t limit)
 {
-    int k;
-    for (k = 0; name && k < LOG_KIND_COUNT; ++k)
-        if (!strncmp(name, LOG_KINDS[k], strlen(LOG_KINDS[k])) && strstr(name, ".log"))
-            return k;
-    return -1;
-}
-
-/* the size of the regular files in a folder, and its oldest session log that may go (name into oldest, its time) */
-static long long log_scan(const char* dir, int prev, char* oldest, size_t size, time_t* when)
-{
-    long long total = 0;
-    DIR* d = opendir(dir);
-    struct dirent* e;
-    char path[320];
+    char b[16384], path[256], big[256];
+    off_t total = 0, size = 0, from, to = sizeof(b);   /* its first 16 KB stay: what wrote it, how it started */
     struct stat st;
+    struct dirent* e;
+    DIR* d = opendir(dir);
+    int fd, n;
     while (d && (e = readdir(d))) {
-        int k = log_kind(e->d_name);
+        if (!strstr(e->d_name, ".log") || strncmp(e->d_name, prefix, strlen(prefix)))
+            continue;
         snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
-        if (stat(path, &st) || !S_ISREG(st.st_mode))
+        if (stat(path, &st))
             continue;
-        total += st.st_size;
-        if (k < 0 || (!prev && !strcmp(e->d_name, g_log_newest[k])))
-            continue;
-        if (!oldest[0] || st.st_mtime < *when) {
-            snprintf(oldest, size, "%s", path);
-            *when = st.st_mtime;
+        if (st.st_size >= size) {
+            size = st.st_size;
+            strcpy(big, path);
         }
+        total += st.st_size;
     }
     if (d)
         closedir(d);
-    return total;
-}
-
-static void log_trim(void)
-{
-    char prev[200];
-    snprintf(prev, sizeof(prev), "%s.prev", g_log_dir);
-    for (;;) {
-        char oldest[320] = "";
-        time_t when = 0;
-        long long total = log_scan(prev, 1, oldest, sizeof(oldest), &when);
-        if (!oldest[0])   /* the folder before goes first */
-            total += log_scan(g_log_dir, 0, oldest, sizeof(oldest), &when);
-        else {
-            char unused[320] = "";
-            time_t t = 0;
-            total += log_scan(g_log_dir, 0, unused, sizeof(unused), &t);
-        }
-        if (total <= LOG_LIMIT)
-            return;
-        if (!oldest[0]) {
-            printf("[native] logs: %lld bytes, over the limit, but only the newest session logs are left\n", total);
-            return;
-        }
-        printf("[native] logs: %lld bytes, over the limit: %s removed\n", total, oldest);
-        if (unlink(oldest))
-            return;
+    if (total <= limit || (fd = open(big, O_RDWR)) < 0)
+        return;
+    from = size - (size / 2 < limit / 4 ? size / 2 : limit / 4);
+    n = sprintf(b, "\n=== %ld KB cut out here\n", (long)(from - to) / 1024);
+    do {
+        to += pwrite(fd, b, (size_t)n, to);
+        n = (int)pread(fd, b, sizeof(b), from);
+        from += n;
+    } while (n > 0);
+    if (ftruncate(fd, to)) {
     }
+    close(fd);
 }
 
 /* where log goes (RAM, or the persistent folder for a session log) and the line it starts with */
 static const char* log_place(char* const args[], const char* log, char* path, size_t size, char* head, size_t hsize)
 {
-    const int k = log_kind(log);
+    const int kept = g_log_dir && strchr(log, '-');   /* a session's: carplay-1.log */
     const char* version = getenv("NBT_AA_VERSION");
     const char* slot = getenv("NBT_AA_SLOT");
     time_t now = time(0);
     char date[32] = "";
     size_t n;
     int i;
-    snprintf(path, size, "%s", log);
-    if (g_log_dir && k >= 0) {
-        snprintf(g_log_newest[k], sizeof(g_log_newest[k]), "%s", log);
-        log_trim();
-        snprintf(path, size, "%s/%s", g_log_dir, log);
-    }
+    snprintf(path, size, "%s%s%s", kept ? g_log_dir : "", kept ? "/" : "", log);
     strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", gmtime(&now));
     n = (size_t)snprintf(head, hsize, "=== %s %s UTC, version %s (%s)%s:", log, date, version ? version : "unknown",
-                         slot ? slot : "no slot", g_log_dir && k >= 0 ? ", persistent" : "");
+                         slot ? slot : "no slot", kept ? ", persistent" : "");
     for (i = 0; args[i] && n < hsize; ++i)
         n += (size_t)snprintf(head + n, hsize - n, " %s", args[i]);
     if (n < hsize)
@@ -257,7 +232,7 @@ static Child spawn(char* const args[], const char* input, const char* log)
         dup2(fd, 0);
         if (fd > 2)
             close(fd);
-        fd = open(log ? log : "/dev/null", O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        fd = open(log ? log : "/dev/null", O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0600);
         if (fd < 0)
             _exit(126);
         if (log && write(fd, head, strlen(head)) < 0) {
@@ -290,20 +265,33 @@ static char g_last_state[32];
 
 static void report(const char* state, unsigned session)
 {
-    FILE* f = fopen("status.tmp", "w");
+    static char last[128];
+    char text[128];
+    struct statvfs ram;
+    FILE* f;
+    if (statvfs(".", &ram) || ram.f_bavail < ram.f_blocks / 2) {   /* first: on a full disk the state could not be written */
+        log_limit(".", "", 6 << 20);
+        log_limit("..", "nbt-", 2 << 20);   /* /fs/ram3: nbt-cluster.log, nbt-aa-plugin.log */
+    }
+    if (g_log_dir)
+        log_limit(g_log_dir, "", 10 << 20);
+    f = fopen("status.tmp", "w");
     if (f) {
         fprintf(f, "pid=%d\nstate=%s\nsession=%u\nphone=%d\nreboot=%d\n", (int)getpid(), state, session,
                 g_phone_present, g_reboot);
         fclose(f);
         rename("status.tmp", "status.txt");
     }
-    f = fopen(HMI_STATE_FILE ".tmp", "w");
-    if (f) {
-        fprintf(f, "state=%s\nphone=%d\nsession=%u\nreboot=%d\nkind=%s\n", state, g_phone_present, session, g_reboot,
-                g_phone_kind == 2 ? "carplay" : g_phone_kind == 1 ? "android" : "none");
-        fclose(f);
-        chmod(HMI_STATE_FILE ".tmp", 0644);
-        rename(HMI_STATE_FILE ".tmp", HMI_STATE_FILE);
+    snprintf(text, sizeof(text), "state=%s\nphone=%d\nsession=%u\nreboot=%d\nkind=%s\n", state, g_phone_present, session,
+             g_reboot, g_phone_kind == 2 ? "carplay" : g_phone_kind == 1 ? "android" : "none");
+    /* the same again: only its time, so /fs/ram3 stays unchanged (nbt_knob reads the directory again at each change) */
+    if ((strcmp(text, last) || utime(HMI_STATE_FILE, 0)) && (f = fopen(HMI_STATE_FILE ".tmp", "w")) != 0) {
+        fputs(text, f);
+        if (fclose(f) == 0) {   /* else the disk is full: the next report tries again */
+            chmod(HMI_STATE_FILE ".tmp", 0644);
+            rename(HMI_STATE_FILE ".tmp", HMI_STATE_FILE);
+            strcpy(last, text);
+        }
     }
     snprintf(g_last_state, sizeof(g_last_state), "%s", state);
     g_last_report = ms();
@@ -333,6 +321,16 @@ static void keep_reported(unsigned session)
         report(g_last_state, session);
 }
 
+/* nbt_carplay over Wi-Fi waits for the iPhone, for minutes or for ever: a session only once the iPhone's has opened
+ * (car 2026-12-25: each wait took the audio source and MEDIA from the car) */
+static void keep_wireless(unsigned session)
+{
+    const char* state = access(NBT_CP_SESSION, F_OK) ? "connecting" : "running";
+    if (strcmp(state, g_last_state))
+        report(state, session);
+    keep_reported(session);
+}
+
 /* ---- phone detection --------------------------------------------------------------------------------------------- */
 
 /* Generic phone detection (any Android phone, no list): every USB device except
@@ -355,8 +353,8 @@ static void keep_reported(unsigned session)
 #define PHONE_BRIDGE 4    /* the wireless CarPlay bridge board (docs/WIRELESS-BRIDGE.md): nbt_carplay --wireless */
 #define USB_VENDOR_LINUX 0x1d6b /* the board's USB gadget 1d6b:0104 */
 #define BRIDGE_PRODUCT 0x0104
-/* Local wireless mode (2026-12-14, docs/WIRELESS-LOCAL-WIFI.md): a USB Wi-Fi stick, TP-Link 2357:011e (RTL8821AU)
- * or 2357:012d / 2357:012e (RTL8812BU), nbt_wifi's WUSB_IDS.
+/* Local wireless mode (2026-12-14, docs/WIRELESS-LOCAL-WIFI.md): a USB Wi-Fi stick, TP-Link 2357:011e / 2357:011f /
+ * 2357:0120 (RTL8821AU) or 2357:012d / 2357:012e (RTL8812BU), nbt_wifi's WUSB_IDS (test_usb_sticks_host.c: the same list).
  * Never a phone candidate (no AOA switch tried on it); with nbt_wifi in the runtime directory it makes the access
  * point for wireless CarPlay when no phone and no board are plugged in. Precedence: an iPhone or Android phone on USB,
  * then the bridge board, then the stick. */
@@ -364,6 +362,8 @@ static void keep_reported(unsigned session)
 #define WIFI_STICK_PRODUCT 0x011e  /* Archer T2U Nano */
 #define WIFI_STICK_PRODUCT2 0x012d /* Archer T3U */
 #define WIFI_STICK_T3U_NANO 0x012e
+#define WIFI_STICK_T2U_V3 0x011f
+#define WIFI_STICK_T2U_PLUS 0x0120
 #define USB_VENDOR_MERCUSYS 0x2c4e
 #define WIFI_STICK_PRODUCT3 0x010a /* Mercusys MA30N (RTL8812BU) */
 static int g_stick_present; /* find_phone saw the stick */
@@ -649,7 +649,8 @@ again:
         unsigned c = cls[i];
         char id[NBT_USB_ID_MAX + 1] = "";
         if ((u->v == USB_VENDOR_TPLINK && (u->p == WIFI_STICK_PRODUCT || u->p == WIFI_STICK_PRODUCT2 ||
-                                         u->p == WIFI_STICK_T3U_NANO)) ||
+                                         u->p == WIFI_STICK_T3U_NANO || u->p == WIFI_STICK_T2U_V3 ||
+                                         u->p == WIFI_STICK_T2U_PLUS)) ||
             (u->v == USB_VENDOR_MERCUSYS && u->p == WIFI_STICK_PRODUCT3)) {
             g_stick_present = 1;
             continue;
@@ -932,7 +933,7 @@ static int decoder_ready(Child* ndec, char** ndargv, unsigned session)
             g_reboot = 1;
             printf("[native] nbt_decoder started again: the picture needs a reboot\n");
         }
-        snprintf(ndecname, sizeof(ndecname), "nbt_decoder-%u.log", session);
+        snprintf(ndecname, sizeof(ndecname), "nbt_decoder-%u.log", session % LOG_SESSIONS);
         setenv("LD_LIBRARY_PATH", DECODER_LIBRARY_PATH, 1);
         *ndec = spawn(ndargv, 0, ndecname);
         setenv("LD_LIBRARY_PATH", CINEMO_LIBRARY_PATH, 1);
@@ -1094,7 +1095,7 @@ static Child carplay_spawn(int wireless, int sharp, int want60, unsigned session
     Child c;
     layout_session();
     sharp = g_dmode ? g_dmode_sharp : sharp;
-    snprintf(cpname, sizeof(cpname), "carplay-%u.log", session);
+    snprintf(cpname, sizeof(cpname), "carplay-%u.log", session % LOG_SESSIONS);
     args[na++] = "./nbt_carplay";
     if (wireless)   /* waits for iPhones over the board, one session per run */
         args[na++] = "--wireless";
@@ -1247,6 +1248,8 @@ static void nbt_wifi_up(Child* wifi)
     g_wifi_next = ms() + 10000;
 }
 
+#define WIFI_GRACE 10000   /* ms: the own module's access point takes up to 7 s to start, and is stopped after that */
+
 /* both running while the stick is the mode: the gate first (iDrive's iPod handler must not get /dev/IAP1 before it),
  * nbt_wifi for as long as the stick stays (its access point outlives the sessions). A program that ended is started
  * again after 10 s (nbt_wifi waits for the stick itself; exit 3 = switched off by NBT_WIFI=0: not again). */
@@ -1258,7 +1261,7 @@ static void local_wifi_up(Child* wifi, Child* gate)
     if (source != g_onboard) {   /* the stick came or went: nbt_wifi again, for the other one */
         source = g_onboard;
         if (alive(wifi))
-            end(wifi);
+            end_within(wifi, WIFI_GRACE);
         g_wifi_next = 0;
         printf("[native] local wireless: with %s\n", g_onboard ? "the head unit's own Wi-Fi module" : "the USB Wi-Fi stick");
     }
@@ -1308,7 +1311,7 @@ static void local_wifi_down(Child* wifi, Child* gate, const char* why)
     printf("[native] local wireless: stopping nbt_wifi, nbt_iapgate and nbt_btlink (%s)\n", why);
     end(&g_btlink);   /* closes the phone's channel first; the gate last, it keeps BMW's iPod driver out until then */
     unlink(NBT_AA_PHONE);
-    end(wifi);
+    end_within(wifi, WIFI_GRACE);
     end(gate);
     unlink(WIFI_SOCKET);
 }
@@ -1618,6 +1621,11 @@ int main(int argc, char** argv)
         setenv("NBT_AA_BG_FOCUS", "1", 1);
     else
         unsetenv("NBT_AA_BG_FOCUS");
+    /* aa_video_capture.cpp: its keep-alive for a still screen (CP_ALIVE) is for nbt_decoder only */
+    if (dmode)
+        setenv("NBT_AA_DECODER", "1", 1);
+    else
+        unsetenv("NBT_AA_DECODER");
     if (dmode) {
         int n = 0;
         const int gsplit = right;
@@ -1690,9 +1698,10 @@ int main(int argc, char** argv)
     g_local_wifi = g_carplay && access("nbt_wifi", X_OK) == 0 && access("nbt_iapgate", X_OK) == 0 &&
                    access("nbt_btlink", X_OK) == 0;
     if (g_local_wifi)
-        printf("[native] local wireless mode: while a phone is ticked for wireless, a USB Wi-Fi stick %04x:%04x, %04x or %04x, "
-               "else the head unit's own Wi-Fi module, starts nbt_wifi (when no phone of ours and no board are plugged in)\n",
-               USB_VENDOR_TPLINK, WIFI_STICK_PRODUCT, WIFI_STICK_PRODUCT2, WIFI_STICK_T3U_NANO);
+        printf("[native] local wireless mode: while a phone is ticked for wireless, a USB Wi-Fi stick %04x:%04x, %04x, %04x "
+               "%04x or %04x, else the head unit's own Wi-Fi module, starts nbt_wifi (when no phone of ours and no board are "
+               "plugged in)\n", USB_VENDOR_TPLINK, WIFI_STICK_PRODUCT, WIFI_STICK_T2U_V3, WIFI_STICK_T2U_PLUS,
+               WIFI_STICK_PRODUCT2, WIFI_STICK_T3U_NANO);
     unlink(WIFI_SOCKET);
     unlink(NBT_AA_PHONE);
 
@@ -1723,6 +1732,7 @@ int main(int argc, char** argv)
      * with the Cinemo library path), so it gets its own library path for the fork. */
     unlink("/fs/ram3/nbt-aa-bt-off");   /* no CarPlay session yet (see nbt_knob's Bluetooth audio) */
     unlink("/fs/ram3/nbt-cp-bt-wait");   /* nbt_carplay waits for no iPhone yet (nbt_knob connects it) */
+    unlink(NBT_CP_SESSION);
     unlink("/fs/ram3/nbt-aa-phonecall");   /* no call on the iPhone yet (cp_iap2.c, nbt_knob) */
     if (!access("nbt_knob", X_OK) && (!mkfifo("input.fifo", 0600) || errno == EEXIST)) {
         char* args[] = {"./nbt_knob", 0};
@@ -1846,7 +1856,7 @@ int main(int argc, char** argv)
                 if (dmode && g_dmode_sharp)
                     setenv("NBT_VID_INSETS", access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/mini-screen", F_OK) == 0
                                                  ? "0,240,40,40" : "0,240,0,0", 1);
-                snprintf(logname, sizeof(logname), "capture-%u.log", session);
+                snprintf(logname, sizeof(logname), "capture-%u.log", session % LOG_SESSIONS);
                 args[na++] = "./oneplus_native";
                 args[na++] = "--wireless-local";
                 args[na] = 0;
@@ -1886,7 +1896,7 @@ int main(int argc, char** argv)
                     sleep(2);
                 continue;
             }
-            snprintf(logname, sizeof(logname), "carplay-%u.log", session);
+            snprintf(logname, sizeof(logname), "carplay-%u.log", session % LOG_SESSIONS);
             args[na++] = "./nbt_carplay";
             args[na++] = "--wireless-local";   /* waits for nbt_wifi's access point and the iPhone, one session per run */
             if (!g_dmode_sharp) {
@@ -1902,7 +1912,6 @@ int main(int argc, char** argv)
             step("Wireless: starting CarPlay");
             carplay = spawn(args, 0, logname);
             setenv("LD_LIBRARY_PATH", CINEMO_LIBRARY_PATH, 1);
-            report("running", session);
             next_poll = ms() + 2000;
             while (!stopping && alive(&carplay) && alive(&ndec)) {
                 usleep(200000);
@@ -1937,12 +1946,13 @@ int main(int argc, char** argv)
                         report(g_last_state, session);
                     }
                 }
-                keep_reported(session);
+                keep_wireless(session);
             }
             report("draining", session);
             end(&carplay);
             unlink("/fs/ram3/nbt-aa-bt-off");
             unlink("/fs/ram3/nbt-cp-bt-wait");
+            unlink(NBT_CP_SESSION);
             unlink("/fs/ram3/nbt-aa-phonecall");
             if (!stopping && !aa_came)   /* the phone is already on its way to our Wi-Fi */
                 sleep(2);
@@ -2001,13 +2011,17 @@ int main(int argc, char** argv)
                 logt("the held CarPlay start goes on\n");
             } else
                 carplay = carplay_spawn(type == PHONE_BRIDGE, g_dmode_sharp, dmode_want60, session, 0);
-            report("running", session);
+            if (type == PHONE_CARPLAY)
+                report("running", session);
             began = ms();
             snprintf(sess_usb, sizeof(sess_usb), "%s", type == PHONE_CARPLAY ? found_id : "");
             unticked = 0;
             while (!stopping && alive(&carplay) && alive(&ndec)) {
                 usleep(200000);
-                keep_reported(session);
+                if (type == PHONE_BRIDGE)
+                    keep_wireless(session);
+                else
+                    keep_reported(session);
                 if (sess_usb[0] && !nbt_usb_on(NBT_USB_DIR, sess_usb)) {
                     unticked = 1;
                     break;
@@ -2017,6 +2031,7 @@ int main(int argc, char** argv)
             end(&carplay);
             unlink("/fs/ram3/nbt-aa-bt-off");   /* nbt_knob: the NBT's Bluetooth audio for this iPhone back on */
             unlink("/fs/ram3/nbt-cp-bt-wait");
+            unlink(NBT_CP_SESSION);
             unlink("/fs/ram3/nbt-aa-phonecall");
             if (type == PHONE_BRIDGE) {
                 if (!stopping)
@@ -2162,7 +2177,7 @@ int main(int argc, char** argv)
                                    : RUNTIME_DIR "/raw.fifo",
                                 0};
                 char decname[40];
-                snprintf(decname, sizeof(decname), "decoder-%u.log", session);
+                snprintf(decname, sizeof(decname), "decoder-%u.log", session % LOG_SESSIONS);
                 decoder = spawn(args, 0, decname);
             }
             /* wait up to 10 s until the player is connected to fifo_http */
@@ -2177,7 +2192,7 @@ int main(int argc, char** argv)
                 char* args[] = {"./nbt_hwvideo", "--rows", "480", center ? "--viewport" : 0,
                                 right ? "0,0,800,480" : "240,0,800,480", right ? "--keep-hmi" : 0, 0};
                 char hwname[40];
-                snprintf(hwname, sizeof(hwname), "hwvideo-%u.log", session);
+                snprintf(hwname, sizeof(hwname), "hwvideo-%u.log", session % LOG_SESSIONS);
                 setenv("LD_LIBRARY_PATH", SYSTEM_LIBRARY_PATH, 1);
                 hwv = spawn(args, 0, hwname);
                 setenv("LD_LIBRARY_PATH", CINEMO_LIBRARY_PATH, 1);
@@ -2192,7 +2207,7 @@ int main(int argc, char** argv)
             snprintf(device_text, sizeof(device_text), "%d", device);
             {
                 char capname[40];
-                snprintf(capname, sizeof(capname), "capture-%u.log", session);
+                snprintf(capname, sizeof(capname), "capture-%u.log", session % LOG_SESSIONS);
                 unlink("/fs/ram3/nbt-aa-media"); /* the phone's media state, written anew by this session */
                 unlink("/fs/ram3/nbt-aa-nowplaying"); /* its title, likewise (patches/nbt-aad-aa_session-media-title) */
                 unlink(RECONNECT_FILE);   /* first: a change after this goes with a new request */
