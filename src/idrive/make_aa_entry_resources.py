@@ -131,6 +131,11 @@ GERMAN = {
     300: 'Deinstallieren',
     301: 'CarPlay / Android Auto entfernen?',
     302: 'Deinstallation konnte nicht vorgemerkt werden',
+    304: 'M View',
+    305: 'Abbiegehinweise anzeigen',
+    306: 'Bei höherem Tempo',
+    307: 'Höheres Tempo ab',
+    308: 'Anzeige nach dem Umschalten halten',
 }
 ENGLISH = {
     1: 'CarPlay / Android Auto',
@@ -248,6 +253,11 @@ ENGLISH = {
     301: 'Uninstall CarPlay / Android Auto support?',
     302: 'Could not queue the uninstall',
     303: '(no entries)',
+    304: 'M View',
+    305: 'Show directions',
+    306: 'At higher speed',
+    307: 'Higher speed starts at',
+    308: 'Keep readout after switching',
 }
 # "Android Auto DPI" (Developer Options, user 2026-12-08): the gauge's text by its value, 100 .. 200 in 10 DPI steps
 # (aa_entry_plugin.cpp kDpi: DPI_FIRST + step)

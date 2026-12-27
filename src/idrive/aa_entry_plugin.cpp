@@ -214,6 +214,9 @@ unsigned holdText(unsigned text) {
 //       MEDIA, TEL, NAV, the controller's long press: nbt_knob; see redirectJump), BMW app should (76,
 //       bmw-app)
 //     Navigation (58): Show directions in cluster / HUD (no cluster-nav-off), Show speed limit (decoder.speedlimit),
+//       M View (93, a car of BMW M's only: when the directions may cover the cluster's readout, 79; at a
+//       higher speed, 90, and from which on, 91; how long after a
+//       change from the HUD to the cluster not, 92),
 //       the car's GPS (car-gps-on, see CdsSubscribe; after a reboot), Dead reckoning (61, see kDrState)
 //     System (42): Developer Options (77: Logging, 56; the web server, web-server: web-server.sh of the slot starts
 //       nbt_remote or ends it; Hide image; software decoding and 30 FPS, after a reboot; Android Auto DPI, a gauge,
@@ -269,9 +272,9 @@ const unsigned kSettingsState=40, kSystemState=42, kResetState=44;
 const unsigned kPageBit=1024;
 const struct { unsigned state; const char* name; } kPages[]={{65,"connections focus"},{66,"display focus"},{67,"sound focus"},
     {68,"interaction focus"},{58,"navigation focus"},{77,"developer options focus"},{74,"overlay focus"},{70,"usb devices focus"},
-    {73,"manage usb devices focus"},{71,"wireless devices focus"},{50,"forward buttons focus"},{78,"overlay info focus"}};
+    {73,"manage usb devices focus"},{71,"wireless devices focus"},{50,"forward buttons focus"},{78,"overlay info focus"},{93,"m view focus"}};
 const int kPageCount=sizeof(kPages)/sizeof(kPages[0]);
-const unsigned kUsbPageBit=kPageBit<<7, kForgetPageBit=kPageBit<<8, kBtPageBit=kPageBit<<9, kForwardPageBit=kPageBit<<10, kOverlayPageBit=kPageBit<<6;
+const unsigned kUsbPageBit=kPageBit<<7, kForgetPageBit=kPageBit<<8, kBtPageBit=kPageBit<<9, kForwardPageBit=kPageBit<<10, kOverlayPageBit=kPageBit<<6, kMViewPageBit=kPageBit<<12;
 // The ticks of the lists: iDrive's own checkbox pictures (PreinstImageID), and the check mark of a selection page's
 // chosen option with its empty picture. rulesLink() reads them from the car's widget file by the widgets' names
 // (rulespatch::tickPictures: checkablebutton2d, selectionlist2d); no number of ours (owner 2026-12-23). 0: none.
@@ -605,6 +608,9 @@ bool onGear(void*,const bmw::BasicString<unsigned short>& v){
 bool onVin(void*,const bmw::BasicString<unsigned short>& v){
     static char last[8]="";
     char text[160],vin7[8];cdsText(v,text,sizeof(text));
+    static int mCar=-2;   // for m_car (m_car.h); logged as a yes or no only
+    const int m=vin_m_car(text);
+    if(m!=mCar&&(m>=0||mCar<0)){mCar=m;ramFile(M_CAR_FILE,m==1);plog("vehicle.VIN: a car of BMW M's (-1: no whole VIN)",m);}
     if(!vin7_from(text,vin7)){plog("vehicle.VIN: no VIN in the value, its length",(int)strlen(text));return true;}
     if(!strcmp(vin7,last))return true;
     const int fd=open(VIN7_FILE ".tmp",O_WRONLY|O_CREAT|O_TRUNC,0600);
@@ -1039,8 +1045,8 @@ struct PictureCell : bmw::Variant::Box {
     int type() const { return 0x57; }
     Box* clone() const { return new PictureCell(id); }
 };
-// the page each row with a value is on, as its menuMask bit: Connections, Display, Sound, Interaction
-const unsigned kRowPage[kChoiceCount]={kPageBit,kPageBit<<1,kPageBit<<1,kPageBit<<2,kPageBit<<2,kPageBit<<1,kPageBit,kPageBit<<1,kPageBit<<3};
+// the page each row with a value is on, as its menuMask bit: Connections, Display, Sound, Interaction, M View
+const unsigned kRowPage[kChoiceCount]={kPageBit,kPageBit<<1,kPageBit<<1,kPageBit<<2,kPageBit<<2,kPageBit<<1,kPageBit,kPageBit<<1,kPageBit<<3,kMViewPageBit,kMViewPageBit,kMViewPageBit,kMViewPageBit};
 class Entry : public bmw::Runnable {
 public:
     BoxSlot boxSlots[kBoxCount];
@@ -1054,6 +1060,7 @@ public:
     int shownGain;   // the Audio gain gauge's step as last set (-1: not yet)
     int shownDpi;    // the Android Auto DPI gauge's step as last set (-1: not yet)
     int shownGreyed[kGreyedCount];
+    int shownMRows;   // the rows of kMCarRows: there or not
     bmw::PluginApp* app;
     bool stopping, polling, running, linesOff;   // linesOff: holdLines
     long long behindOffMs;   // behind() ends then
@@ -1082,7 +1089,7 @@ public:
         for(int i=0;i<kPageCount;++i){pageSlots[i].e=this;pageSlots[i].i=i;}
         shownOverlayRow=shownForwards=-1;
         shownUsb=shownForget=shownBt=0;manageBtUses=0;
-        shownGain=-1;shownDpi=-1;
+        shownGain=-1;shownDpi=-1;shownMRows=-1;
         for(int i=0;i<kGreyedCount;++i)shownGreyed[i]=-1;
     }
     bool holdFocused() const { return focusMask!=0; }
@@ -1125,6 +1132,7 @@ public:
             shownListenText=0;shownListen=shownListenEnabled=-1;
             for(int i=0;i<kBoxCount;++i)shownBox[i]=-1;
             for(int i=0;i<kGreyedCount;++i)shownGreyed[i]=-1;
+            shownMRows=-1;
             for(int c=0;c<kChoiceCount;++c)if(menuMask&kRowPage[c])shownChoice[c]=shownRow[c]=-1;   // a row's list and its options: on the row's page only (no table is freed)
             shownGain=shownDpi=-1;
             if(menuMask&kOverlayPageBit)shownOverlayRow=-1;
@@ -1166,6 +1174,13 @@ public:
                 app->setProperty(kGreyed[i].checkbox,kPropEnabled,en?*yes:*no);
                 shownGreyed[i]=en;
             }
+        }
+        const int m=mCar()?1:0;
+        if(m!=shownMRows){
+            static bmw::Parcel* yes=new bmw::Parcel(true);
+            static bmw::Parcel* no=new bmw::Parcel(false);
+            for(int i=0;i<kMCarRowCount;++i)app->setProperty(kMCarRows[i],kPropVisible,m?*yes:*no);
+            shownMRows=m;
         }
         for(int i=0;i<kBoxCount;++i){
             const int v=boxTicked(i)?1:0;

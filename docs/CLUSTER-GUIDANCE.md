@@ -142,6 +142,12 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
   - No `cluster-6wa` file then.
 - A 6WA-extended with a head-up display: the cluster tells the navigation the size of the drawing area (52/00 fkt CFF), 184 x
   94 on the HUD, 226 x 160 in the cluster. The picture follows it, and is drawn again when the guidance moves (268).
+  That size only comes with a move. At the start the cluster's state word tells instead (82/00 C01, asked for once):
+  `5C78` the guidance is on the HUD, `5C7C` the HUD is on but the guidance is in the cluster (F82).
+  With `5C7C` the picture goes into 0x05 / 0x06 at its full size, as BMW's own navigation sends it on an F34 (69): the cluster
+  shows nothing of 0x09 / 0x0A there (F82, 268): car (F82). With the HUD off it stays in 0x09 / 0x0A (F33).
+  An F33 names a new size at each move but never sends the word (268), so whichever changed last counts, and the word is
+  asked for again after a new size: host.
   The HUD's size is then `0.66,58,45`, which fits on an F34, an F82 and two F32s (69, 70, 240, 45).
   `hud-6wa-05` still forces the HUD's size and place.
 - A 6WA-extended gets "route guidance active" without the file `guidance-active`; `guidance-active-off` keeps it away.
@@ -159,6 +165,12 @@ remove it with `rm`, then restart the head unit.
 | `cluster-6wb` | The cluster is a 6WB, don't ask |
 | `cluster-off` | No turn-by-turn in the cluster or the HUD (the cluster's call and track lists stay) |
 | `hud-6wa-05` | A 6WA-extended whose HUD shows the cluster's own arrow (an F34 and an F25 X3, discussions [67](https://github.com/valinet/nbt-aacp/discussions/67) / [69](https://github.com/valinet/nbt-aacp/discussions/69)), for iDrive's HUD navigation kept on: the 6WA's picture (BMW's arrow and symbol, our flag and ring, the lane row) is drawn into 0x05 / 0x06 at the HUD's size, as BMW does there with HUD navigation on (the F34's trace: BMW's straight arrow x 43..75, y 23..68 there). A line `S,CX,CY` in the file (scale, where the picture's point 86,72 goes) places it; empty means `0.63,60,51`, which puts BMW's arrow at x 44..78. With HUD navigation off the cluster then shows the small picture. BMW's shapes there since 2026-12-21, not car-tested (our own arrows until then) |
+| `m-car` | The car is one of BMW M's (M2, M3, M4 ...), for a head unit that doesn't know its own car's VIN: Settings > Navigation > M View and what it sets |
+| `m-car-off` | It is none, whatever the VIN says (a head unit out of an M car); `m-car` wins over it |
+| `cluster-near-only` | M cars, while M view is on the HUD: the directions cover the cluster's Engine / EDC / Steering readout only this near a turn, in metres (empty 300, 0 never). That readout only shows while the guidance's area is off. "Route guidance active" stays on meanwhile, and a quick M1, M2, M1 is acted on once it has stood still for 0.3 s. Settings > Navigation > M View writes it; read every 2 s |
+| `cluster-near-fast` | The same at a higher speed: metres, or `always`. By the car's own speed (CDS `driving.speedActual`); while that is not known the last answer stays, at first the lower speed's |
+| `cluster-near-speed` | Where that higher speed starts, in km/h (97, 60 mph, without the file); it ends 8 km/h lower |
+| `cluster-m-delay` | M cars: after the guidance moved from the HUD to the cluster the readout stays first for so many seconds (at most 30; not at all without the file), but not within 300 m of a turn |
 | `guidance-active` | Only for a 6WA-full: a 6WA-extended gets this signal without the file. A 6WA (with or without a HUD) that shows nothing of ours while BMW's navigation is off: at each show the plug-in sends the cluster BMW's "route guidance active" (NavStd 52/00 fkt 276, Status 01), at each hide 00, as BMW's navigation does at a route's start and end. BainHAMMER's F34 6WA + HUD (discussion [69](https://github.com/valinet/nbt-aacp/discussions/69)): 01 opened the HUD's guidance (iDrive's HUD navigation on) or the cluster's (off), parked; not driven yet. Read at each show, empty file |
 | `guidance-active-off` | A 6WA-extended never gets that signal |
 | `cluster-f15-hud` | The 6WA-full's layout, without asking the cluster (it is taken by itself when the cluster answers 286 x 150 for area 0x15) |
