@@ -22,7 +22,7 @@ The M View page only shows in M cars. The plugin reads the VIN and looks for `WB
 ## Why, and how it works
 
 ### M View by distance and speed
-On my car, M2 puts the M view on the HUD and moves the directions into the cluster. There they cover the Engine / EDC / Steering readout for the whole route, even when the next turn is miles away.
+By default, M1 has the M view off and M2 has it on. You can set each button either way in the car's M settings, on in both or in neither. With the M view on the HUD, the directions move into the cluster. There they cover the Engine / EDC / Steering readout for the whole route, even when the next turn is miles away.
 
 - Far from a turn, `nbt_cluster` shows no guidance in the cluster, so the car's own readout comes back. Near the turn, the directions take over. The directions on the HUD don't change.
 - One distance doesn't fit every road, because the same distance is gone much sooner on a highway. I use 0.7 miles below 60 mph and 1.5 miles above it.
@@ -86,7 +86,7 @@ Oldest first, dates in US Eastern time.
 | Software level (I-Step) | About November 2016 for most of the car. I don't have the exact level yet |
 | FEM (front body module) | On 2020 software, so newer than the rest of the car. A coder updated it to fix a glitch with aftermarket headlights (see below) |
 | Instrument cluster | 6WA-extended |
-| Head up display | Yes. M1 shows directions on it, M2 shows the M view |
+| Head up display | Yes. M1 shows directions on it, M2 shows the M view (the default setup) |
 | `REMOTE_HMI` | Active. It already was, I didn't have to code it |
 | `TERMINAL_UI` | **Not active, and it has to stay that way in my car** |
 | SRM | Not used. I never ticked **Install with SRM** in the installer |
