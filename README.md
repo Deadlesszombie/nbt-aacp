@@ -24,7 +24,7 @@ The M View page and the oil box only show in M cars. The plugin reads the VIN an
 ### M View by distance and speed
 On my car, M2 puts the M view on the HUD and moves the directions into the cluster. There they cover the Engine / EDC / Steering readout for the whole route, even when the next turn is miles away.
 
-- Far from a turn, the plugin shows no guidance in the cluster, so the car's own readout comes back. Near the turn, the directions take over. The directions on the HUD don't change.
+- Far from a turn, `nbt_cluster` shows no guidance in the cluster, so the car's own readout comes back. Near the turn, the directions take over. The directions on the HUD don't change.
 - One distance doesn't fit every road, because the same distance is gone much sooner on a highway. I use 0.7 miles below 60 mph and 1.5 miles above it.
 - The speed comes from the car (`driving.speedActual` in `/fs/ram3/nbt-aa-trip`). It goes back to the short distance only 5 mph (8 km/h) below the switching speed, so it doesn't flip back and forth.
 - Once directions show for a turn, they stay until that turn is done. Braking for an exit doesn't hide them again.
