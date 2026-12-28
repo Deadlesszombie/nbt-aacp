@@ -29,6 +29,8 @@ On my car, M2 puts the M view on the HUD and moves the directions into the clust
 - The speed comes from the car (`driving.speedActual` in `/fs/ram3/nbt-aa-trip`). It goes back to the short distance only 5 mph (8 km/h) below the switching speed, so it doesn't flip back and forth.
 - Once directions show for a turn, they stay until that turn is done. Braking for an exit doesn't hide them again.
 
+Everything about it: [docs/M-VIEW.md](docs/M-VIEW.md), in its own branch [m-view](https://github.com/Deadlesszombie/nbt-aacp/tree/m-view).
+
 Code: [near_turn.hpp](src/android_auto/knob/near_turn.hpp) has the distance and speed logic with no car code in it, [nbt_cluster.cpp](src/android_auto/knob/nbt_cluster.cpp) uses it, and [m_car.h](src/idrive/m_car.h) has the VIN check. All values are in [docs/SETTINGS.md](docs/SETTINGS.md#m-view).
 
 ### Delay after switching to M View
