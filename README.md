@@ -1,3 +1,123 @@
+<a name="test-build"></a>
+# F82 M4 test build
+
+This is my own **unofficial test build** of [valinet/nbt-aacp](https://github.com/valinet/nbt-aacp), the project that puts CarPlay and Android Auto on the BMW NBT head unit. I build and test it for my 2015 F82 M4 (NBT_L15184A, 6WA-extended cluster with a head up display).
+
+**For any other car, or if you just want it to work, use the main build:** [README](https://github.com/valinet/nbt-aacp#readme) · [Releases](https://github.com/valinet/nbt-aacp/releases) · [Discussions](https://github.com/valinet/nbt-aacp/discussions)
+
+There is no installer for this build on GitHub. The install steps and downloads further down are for the main build and don't include what is listed here.
+
+## What I added
+
+| Feature | Where to set it | Default | Tested in my car? |
+|---|---|---|---|
+| **M View by distance:** the cluster keeps Engine / EDC / Steering until a turn is near | Settings > Navigation > M View > Show directions | Always show directions | Yes, parked and driving |
+| **M View by speed:** a second, longer distance at higher speed | Same page > At higher speed, Higher speed starts at | Same distance, 60 mph | Driven and seemed fine, no log yet |
+| **Delay after switching to M View:** the readout stays for 3 to 10 seconds first | Same page > Keep readout after switching | Off | Yes, parked and driving |
+| **Lanes in the cluster while the HUD is on** | Automatic | On | **Not yet**, only on the PC |
+| **Oil temperature until warm:** a small box over the phone's picture | Settings > Display > Overlay > Oil temperature until warm | Off | An earlier version of the box worked. The value isn't proven (see below) |
+
+The M View page only shows in M cars. The plugin reads the VIN and looks for `WBS` at the start. A normal BMW begins with `WBA`, also with the M Sport package. For a swapped head unit, the files `m-car` and `m-car-off` in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/` decide by hand.
+
+## Why, and how it works
+
+### M View by distance and speed
+On my car, M2 puts the M view on the HUD and moves the directions into the cluster. There they cover the Engine / EDC / Steering readout for the whole route, even when the next turn is miles away.
+
+- Far from a turn, `nbt_cluster` shows no guidance in the cluster, so the car's own readout comes back. Near the turn, the directions take over. The directions on the HUD don't change.
+- One distance doesn't fit every road, because the same distance is gone much sooner on a highway. I use 0.7 miles below 60 mph and 1.5 miles above it.
+- The speed comes from the car (`driving.speedActual` in `/fs/ram3/nbt-aa-trip`). It goes back to the short distance only 5 mph (8 km/h) below the switching speed, so it doesn't flip back and forth.
+- Once directions show for a turn, they stay until that turn is done. Braking for an exit doesn't hide them again.
+
+Code: [near_turn.hpp](src/android_auto/knob/near_turn.hpp) has the distance and speed logic with no car code in it, [nbt_cluster.cpp](src/android_auto/knob/nbt_cluster.cpp) uses it, and [m_car.h](src/idrive/m_car.h) has the VIN check. All values are in [docs/SETTINGS.md](docs/SETTINGS.md#m-view).
+
+### Delay after switching to M View
+I switch to M2 to overtake, and that is when I want the readout. So it stays for a few seconds before directions may cover it. Within 300 m of a turn the directions come at once.
+
+### Lanes in the cluster while the HUD is on
+With the HUD on and the directions in the cluster, the picture goes into the areas `0x05` / `0x06`, which show about 145 x 120. The lane row sits at y 128 to 160, so it was cut off completely.
+
+When there are lanes, the whole picture is now drawn at 0.66 of its size, which puts the row at y 89 to 110. A wide row also moves to the left. Without lanes, nothing changes. This part isn't limited to M cars.
+
+### Oil temperature until warm
+A small box in the top right corner shows the oil temperature with a bar, and goes away once it reaches 176 °F or 80 °C, whichever unit you pick. The idea is to know when the engine is ready to be driven hard.
+
+**Don't rely on it yet.** In my car, the oil and coolant values were the same both times I compared them, cold and warm, so the number may really be the coolant, which warms up faster than the oil.
+
+## What it is based on
+- The main build's [pre-release 182](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.28.182-94fa753f).
+- It already has the HUD and cluster arrow fixes by [logisk](https://github.com/logisk) and [ghreyy59](https://github.com/ghreyy59) from [#396](https://github.com/valinet/nbt-aacp/pull/396). My part in those was the trace and the car tests in [discussion 268](https://github.com/valinet/nbt-aacp/discussions/268).
+- [Every change compared with pre-release 182](https://github.com/Deadlesszombie/nbt-aacp/compare/94fa753fb641a0846e2769e1172589866f1871da...test-build)
+
+Lanes, M View and the oil box don't depend on each other. The plan is to offer the lanes to the main build first, then M View, each as its own pull request. The oil box may follow once the value is proven.
+
+### My posts and tests
+Oldest first, dates in US Eastern time.
+
+| Date | Post | What it is about |
+|---|---|---|
+| Dec 14, 2026 | [Compatibility: F82 M4 2015](https://github.com/valinet/nbt-aacp/discussions/70) | First install (release 2026.12.14.48) and what worked. The HUD arrow didn't sit right and didn't move over when I switched HUD navigation |
+| Dec 14 | [Test build with the HUD settings](https://github.com/valinet/nbt-aacp/discussions/70#discussioncomment-20409332) | Logs and results with ghreyy59's numbers for the HUD arrow |
+| Dec 16 | [Run 53 on the road](https://github.com/valinet/nbt-aacp/discussions/70#discussioncomment-20467007) | `hud-6wa-05` at `0.66,58,45` fits my HUD. First note that directions cover Engine / EDC / Steering |
+| Dec 23 | [The arrow isn't redrawn between HUD and cluster](https://github.com/valinet/nbt-aacp/discussions/268) | Trace of the trigger: `82/00 C01` is `5C78` on the HUD and `5C7C` in the cluster, and `52/00 CFF` gives the size |
+| Dec 23 | [Proposed fix for the redraw](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20676754) | A small patch that redraws when `C01` changes |
+| Dec 25 | [When the size is sent](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20742767) | More lines from the trace, for logisk's [#304](https://github.com/valinet/nbt-aacp/pull/304) |
+| Dec 25 | [The distance bar at HUD size](https://github.com/valinet/nbt-aacp/pull/304#issuecomment-8073368050) | The bar was missing with the smaller picture (build 126) |
+| Dec 26 | [Full trace and car results](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20776720) | HUD arrow whole from the start. In M2 it only shows in `0x05` / `0x06`. Hiding directions by distance brings the readout back |
+| Dec 26 | [Results for #304](https://github.com/valinet/nbt-aacp/pull/304#issuecomment-8100643836) | The cluster is found by itself, and the distance bar works at HUD size |
+| Dec 26 | [Follow up on my first report](https://github.com/valinet/nbt-aacp/discussions/70#discussioncomment-20776736) | What was fixed since Dec 14 and what was still open |
+| Dec 26 | [Distance and speed for M View](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20777584) | The idea behind this build's M View settings |
+| Dec 26 | [Test of ghreyy59's arrow fix](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20778970) | Arrow and roundabout are fine in M2, the lanes are missing |
+| Dec 27 | [Why the lanes are missing](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20807051) | The cause, and the fix that is in this build |
+| Dec 27 | [Lane width and the speed limit sign](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20813550) | Which photos come next. The speed limit sign is cut off in M2 |
+| Dec 27 | [My wireless adapter](https://github.com/valinet/nbt-aacp/pull/407#issuecomment-8134311168) | About two weeks with the Spedal 2-in-1, now in the [wireless guide](docs/WIRELESS.md) |
+| Dec 27 | [Switching by speed, with the code](https://github.com/valinet/nbt-aacp/discussions/102#discussioncomment-20813917) | How the speed part of this build works, for the arrow discussion of another cluster |
+
+## My car
+
+| | |
+|---|---|
+| Car | 2015 BMW F82 M4 in Black Sapphire Metallic, Executive package |
+| Engine and gearbox | S55 with the DCT |
+| Head unit | Original NBT, not the EVO: `NBT_L15184A`. No ATM (telematics) module in the car |
+| Software level (I-Step) | About November 2016 for most of the car. I don't have the exact level yet |
+| FEM (front body module) | On 2020 software, so newer than the rest of the car. A coder updated it to fix a glitch with aftermarket headlights (see below) |
+| Instrument cluster | 6WA-extended |
+| Head up display | Yes. M1 shows directions on it, M2 shows the M view |
+| `REMOTE_HMI` | Active. It already was, I didn't have to code it |
+| `TERMINAL_UI` | **Not active, and it has to stay that way in my car** |
+| SRM | Not used. I never ticked **Install with SRM** in the installer |
+| SSH | Unlocked with HU Tool, on port 31 |
+| Phone | Samsung Galaxy S26 Ultra with Android Auto. CarPlay isn't tested |
+| Wireless | Spedal 2-in-1 adapter (CL322M). The car sees it as a phone on the cable, so the phone is set up under Wired |
+
+**Modifications**
+
+| | |
+|---|---|
+| Tune | bootmod3 (BM3) Stage 2 for the engine, xHP Stage 3 for the gearbox. I change it often |
+| Downpipes | MAD 3.5" FatBoy |
+| Midpipe | MAD single midpipe |
+| Intake | Dinan drop-in filters in the stock airbox |
+| Engine bay | VTT crank capture plate, Mishimoto catch can |
+| Brakes | OEM rotors with EBC Yellowstuff pads |
+| Headlights | SJC V2 IKON, in place of BMW's Adaptive Xenons |
+| Coded | Brake force display, GTS steering, differential and EDC |
+
+None of this is needed for CarPlay or Android Auto.
+
+**How that differs from the normal setup:** the [install steps](#install) ask for both `REMOTE_HMI` and `TERMINAL_UI` to be active in the head unit's coding. In my car the plugin works with `REMOTE_HMI` alone. I can't activate `TERMINAL_UI` with BimmerCode: when I tried, the display crashed, and restoring the old coding fixed it. I haven't tried it with E-Sys, because everything has worked without it.
+
+My best guess at the reason is a missing FSC (BMW's activation code) for the online apps. I haven't confirmed that.
+
+**Why the FEM is newer:** the car came with BMW's Adaptive Xenon headlights, and I fitted aftermarket SJC V2 IKON ones. After that, the turn signals would randomly send a pulse of electricity. The FEM was updated to sort that out, not for CarPlay or Android Auto.
+
+I can't say whether the mix of 2016 and 2020 software plays a part in the `TERMINAL_UI` problem. If your car behaves the same way, my [compatibility report](https://github.com/valinet/nbt-aacp/discussions/70) is the place to compare.
+
+---
+
+*Everything below is the main build's own README.*
+
 <div align="center">
 
 <h1><img src="docs/images/hero.jpg" width="100%" alt="NBT CarPlay / Android Auto: CarPlay and Android Auto on the original BMW NBT head unit, wireless or on the cable, with the instrument cluster and the head-up display"></h1>
