@@ -2708,6 +2708,13 @@ int main(int argc, char** argv) {
                             v.insert(v.end(), l.begin(), l.end());
                         }
                         g_xf = g_hud05;   // hud-6wa-05: the same picture at the HUD's size
+                        if (g_plain6wa && !g_hud05 && !g_wide6wa && !g_small6wa && !lanes.empty()) {   // the HUD on, in the cluster
+                            int right = 0;
+                            for (size_t i = laneFrom; i < v.size(); ++i)
+                                for (size_t j = 0; j < v[i].p.size(); ++j) right = std::max(right, v[i].p[j].x);
+                            g_xf = true;
+                            g_hudScale = cdetect::kLaneFitScale; g_hudCx = cdetect::laneFitX(right); g_hudCy = cdetect::kLaneFitY;
+                        }
                         gvDraw(nextBuf, v, laneFrom);
                         // the colour layout: the lane row in its own pair
                         if (layout.lane) {
