@@ -48,7 +48,8 @@ A small box in the top right corner shows the oil temperature with a bar, and go
 
 ## What it is based on
 - The main build's [pre-release 182](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.28.182-94fa753f).
-- It already has the HUD and cluster arrow fixes by [logisk](https://github.com/logisk) and [ghreyy59](https://github.com/ghreyy59) from [#396](https://github.com/valinet/nbt-aacp/pull/396). My part in those was the trace and the car tests in [discussion 268](https://github.com/valinet/nbt-aacp/discussions/268).
+- logisk's fix for the short black flash at the steering wheel's phone button, from the branch [test/phone-button](https://github.com/valinet/nbt-aacp/tree/test/phone-button). It is not in the main build yet.
+- Pre-release 182 already has the HUD and cluster arrow fixes by [logisk](https://github.com/logisk) and [ghreyy59](https://github.com/ghreyy59) from [#396](https://github.com/valinet/nbt-aacp/pull/396). My part in those was the trace and the car tests in [discussion 268](https://github.com/valinet/nbt-aacp/discussions/268).
 - [Every change compared with pre-release 182](https://github.com/Deadlesszombie/nbt-aacp/compare/94fa753fb641a0846e2769e1172589866f1871da...test-build)
 
 Lanes, M View and the oil box don't depend on each other. The plan is to offer the lanes to the main build first, then M View, each as its own pull request. The oil box may follow once the value is proven.
