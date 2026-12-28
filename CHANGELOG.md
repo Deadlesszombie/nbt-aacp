@@ -19,6 +19,10 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   Show directions, from always to never; the row is there in M cars only: car (Deadlesszombie's F82, with the option file),
   the menu host. At a higher speed the distance can be another one, and after switching from the HUD to the
   cluster the readout can stay for some seconds first: host.
+- **6WA-extended with a head-up display: the arrow is whole from the start.** It came cut off in the HUD until you switched the HUD
+  off and on once. It also moves at once now when you switch the HUD on or off during a route, and it shows in the cluster
+  when the HUD is on but the guidance is not (mecombat, Deadlesszombie, ghreyy59 and logisk, discussion 268): car (F33, F82, and F30
+  also after sleep).
 - **6WA-full: the speed limit and the alert moved left of the arrow.** A right turn went through them (logisk, #304): host.
 - **Trip data, recent calls and favourites also show in cars whose cluster sits at MOST address 0102** instead of 0101 (found
   by T3GGS, discussion 287): host. T3GGS put 0102 in by hand and has both lists: car (X3 F25).
@@ -33,6 +37,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   5yjd48s9v2-commits, discussion 156): host. Also when the cluster answers for a head-up display without having one, as in
   5yjd48s9v2-commits' F11 and Ayhan5818's car (discussion 301): host. The full 6WB layout needs that value active and the
   cluster's own `NAVI_NBT_ENABLE` (KOMBI 3000) on "NBT display" (Ayhan5818 and ghreyy59, discussion 301): car (Ayhan5818's).
+- **A 6WB with the file `cluster-6wa` that isn't awake yet at the start gets its arrows too.** It was asked only once whether it is a
+  6WB, and r56jar's refused right then, so the arrows went where it shows nothing. Now it's asked again while a phone is connected
+  (r56jar's log, idea by ghreyy59, discussion 383): host.
 - **One name for each cluster, everywhere: basic, 6WA-extended, 6WA-full and 6WB.** The README shows a photo of each, so you can
   see which one you have.
 

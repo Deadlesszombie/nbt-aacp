@@ -130,6 +130,9 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
 - A cluster that answers nothing at the start is asked again, up to nine times (287).
 - A 6WA whose list is not known and that refuses area 0x15 with an ErrorAck is asked again while a phone is connected (102). One that refuses the
   6WA-extended's own fields gets the 6WA-full's layout (102, 287): no 6WA-extended refused them in any log.
+- With `cluster-6wa` a cluster is asked for a 6WB's area 0x17 as well, in turns with 0x15, until it answers (every 5 s for two
+  minutes, then every 30 s, while a phone is connected): r56jar's F11 refused every area at one start and answered 0x17 at another
+  (383). Its answer puts the arrow into 0x05 / 0x06. Not asked again when the function list names a 6WA.
 - A 6WB in a car whose head unit is coded for a 6WA (a retrofit; HU_NBT 3000 `KOMBI_AUFLOESUNG` not active) shows only a 6WA's
   areas, in BMW's own navigation too (156, 301). The plug-in reads that value and the arrow goes into 0x05 / 0x06 at its full
   size, as with `cluster-6wa`. Some of these clusters answer for a head-up display without having one, with the cluster's own
@@ -148,7 +151,7 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
   shows nothing of 0x09 / 0x0A there (F82, 268): car (F82). With the HUD off it stays in 0x09 / 0x0A (F33).
   With lanes the picture is smaller there (0.66, the arrow at 86,52), as the lane row lay below the pair: host.
   An F33 names a new size at each move but never sends the word (268), so whichever changed last counts, and the word is
-  asked for again after a new size: host.
+  asked for again after a new size: car (F33).
   The HUD's size is then `0.66,58,45`, which fits on an F34, an F82 and two F32s (69, 70, 240, 45).
   `hud-6wa-05` still forces the HUD's size and place.
 - A 6WA-extended gets "route guidance active" without the file `guidance-active`; `guidance-active-off` keeps it away.

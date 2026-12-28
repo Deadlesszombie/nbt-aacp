@@ -221,6 +221,10 @@ int main() {
         check("its seconds: none for nonsense", delaySeconds(-1) == 0 && delaySeconds(0) == 0 && delaySeconds(10) == 10 && delaySeconds(500) == 0);
         check("no limit is never near by itself", !c.update(100, kNone));
     }
+    // a forced 6WA asked for 0x17 again (383): until found, not for the colour layout, not when the list names a 6WA
+    check("forced 6WA, list not known or a C01 one: asked for 0x17", cdetect::ask17(true, false, false, 0) && cdetect::ask17(true, false, false, 0xC01));
+    check("not when found, colour, or not forced", !cdetect::ask17(true, true, false, 0) && !cdetect::ask17(true, false, true, 0) && !cdetect::ask17(false, false, false, 0));
+    check("not when the list names a 6WA", !cdetect::ask17(true, false, false, 0xC00) && !cdetect::ask17(true, false, false, 0xC03));
     printf("%d/%d checks passed\n", g_n - g_fail, g_n);
     return g_fail ? 1 : 0;
 }
