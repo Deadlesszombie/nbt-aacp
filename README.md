@@ -51,6 +51,48 @@ A small box in the top right corner shows the oil temperature with a bar, and go
 
 The plan is to offer the lanes and M View parts to the main build as separate pull requests. The oil box stays a personal project.
 
+### My posts and tests
+Oldest first, dates in US Eastern time.
+
+| Date | Post | What it is about |
+|---|---|---|
+| Dec 14, 2026 | [Compatibility: F82 M4 2015](https://github.com/valinet/nbt-aacp/discussions/70) | First install (release 2026.12.14.48) and what worked. The HUD arrow didn't sit right and didn't move over when I switched HUD navigation |
+| Dec 14 | [Test build with the HUD settings](https://github.com/valinet/nbt-aacp/discussions/70#discussioncomment-20409332) | Logs and results with ghreyy59's numbers for the HUD arrow |
+| Dec 16 | [Run 53 on the road](https://github.com/valinet/nbt-aacp/discussions/70#discussioncomment-20467007) | `hud-6wa-05` at `0.66,58,45` fits my HUD. First note that directions cover Engine / EDC / Steering |
+| Dec 23 | [The arrow isn't redrawn between HUD and cluster](https://github.com/valinet/nbt-aacp/discussions/268) | Trace of the trigger: `82/00 C01` is `5C78` on the HUD and `5C7C` in the cluster, and `52/00 CFF` gives the size |
+| Dec 23 | [Proposed fix for the redraw](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20676754) | A small patch that redraws when `C01` changes |
+| Dec 25 | [When the size is sent](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20742767) | More lines from the trace, for logisk's [#304](https://github.com/valinet/nbt-aacp/pull/304) |
+| Dec 25 | [The distance bar at HUD size](https://github.com/valinet/nbt-aacp/pull/304#issuecomment-8073368050) | The bar was missing with the smaller picture (build 126) |
+| Dec 26 | [Full trace and car results](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20776720) | HUD arrow whole from the start. In M2 it only shows in `0x05` / `0x06`. Hiding directions by distance brings the readout back |
+| Dec 26 | [Results for #304](https://github.com/valinet/nbt-aacp/pull/304#issuecomment-8100643836) | The cluster is found by itself, and the distance bar works at HUD size |
+| Dec 26 | [Follow up on my first report](https://github.com/valinet/nbt-aacp/discussions/70#discussioncomment-20776736) | What was fixed since Dec 14 and what was still open |
+| Dec 26 | [Distance and speed for M View](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20777584) | The idea behind this build's M View settings |
+| Dec 26 | [Test of ghreyy59's arrow fix](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20778970) | Arrow and roundabout are fine in M2, the lanes are missing |
+| Dec 27 | [Why the lanes are missing](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20807051) | The cause, and the fix that is in this build |
+| Dec 27 | [Lane width and the speed limit sign](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20813550) | Which photos come next. The speed limit sign is cut off in M2 |
+| Dec 27 | [My wireless adapter](https://github.com/valinet/nbt-aacp/pull/407#issuecomment-8134311168) | About two weeks with the Spedal 2-in-1, now in the [wireless guide](docs/WIRELESS.md) |
+| Dec 27 | [Switching by speed, with the code](https://github.com/valinet/nbt-aacp/discussions/102#discussioncomment-20813917) | How the speed part of this build works, for the arrow discussion of another cluster |
+
+## My car
+
+| | |
+|---|---|
+| Car | 2015 BMW F82 M4 |
+| Head unit | Original NBT, not the EVO: `NBT_L15184A` |
+| Software level (I-Step) | About November 2016 |
+| FEM (front body module) | On 2020 software, so newer than the rest of the car |
+| Instrument cluster | 6WA-extended |
+| Head up display | Yes. M1 shows directions on it, M2 shows the M view |
+| `REMOTE_HMI` | Active. It already was, I didn't have to code it |
+| `TERMINAL_UI` | **Not active, and it has to stay that way in my car** |
+| SSH | Unlocked with HU Tool, on port 31 |
+| Phone | Samsung Galaxy S26 Ultra with Android Auto. CarPlay isn't tested |
+| Wireless | Spedal 2-in-1 adapter (CL322M). The car sees it as a phone on the cable, so the phone is set up under Wired |
+
+**How that differs from the normal setup:** the [install steps](#install) ask for both `REMOTE_HMI` and `TERMINAL_UI` to be active in the head unit's coding. In my car the plugin works with `REMOTE_HMI` alone. Coding `TERMINAL_UI` with BimmerCode crashed the display, and restoring the old coding fixed it. I haven't tried it with E-Sys.
+
+I can't say whether the mix of 2016 and 2020 software has anything to do with that. If your car behaves the same way, my [compatibility report](https://github.com/valinet/nbt-aacp/discussions/70) is the place to compare.
+
 ---
 
 *Everything below is the main build's own README.*
