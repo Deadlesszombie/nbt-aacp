@@ -61,7 +61,7 @@ Options marked **\*** take effect after a restart (**System** > **Reboot**). You
 ### M View
 
 An M car shows its M view on the HUD, and the directions move into the cluster, where they cover the readout. The HUD's own
-directions are not changed. Takes effect within 2 seconds.
+directions are not changed. Takes effect within 2 seconds. The idea, the files and how it works: [docs/M-VIEW.md](M-VIEW.md).
 
 | Option | What it does | Default |
 |---|---|---|

@@ -20,9 +20,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   when the HUD is on but the guidance is not (mecombat, Deadlesszombie, ghreyy59 and logisk, discussion 268): car (F33, F82, and F30
   also after sleep).
 - **M cars: the Engine / EDC / Steering readout can stay in the cluster until a turn is near.** Settings > Navigation > M View >
-  Show directions, from always to never; the row is there in M cars only: car (Deadlesszombie's F82, with the option file),
-  the menu host. At a higher speed the distance can be another one, and after switching from the HUD to the
-  cluster the readout can stay for some seconds first: host.
+  Show directions, from always to never; the row is there in M cars only. After switching from the HUD to the
+  cluster the readout can stay for some seconds first: car (Deadlesszombie's F82). At a higher speed the distance can be another
+  one: driven in the same car, no log yet ([docs/M-VIEW.md](docs/M-VIEW.md)).
 - **6WA-full: the speed limit and the alert moved left of the arrow.** A right turn went through them (logisk, #304): host.
 - **6WA-full: no black box behind the arrow, whole roundabouts, and no bar before 320 m.** Close to a turn the arrow had a black
   background, a roundabout was filled in to the middle, and the bar was there all the time. The exit number is in the ring
