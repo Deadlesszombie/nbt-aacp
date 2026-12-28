@@ -1,3 +1,60 @@
+<a name="test-build"></a>
+# F82 M4 test build
+
+This is my own **unofficial test build** of [valinet/nbt-aacp](https://github.com/valinet/nbt-aacp), the project that puts CarPlay and Android Auto on the BMW NBT head unit. I build and test it for my 2015 F82 M4 (NBT_L15184A, 6WA-extended cluster with a head up display).
+
+**For any other car, or if you just want it to work, use the main build:** [README](https://github.com/valinet/nbt-aacp#readme) · [Releases](https://github.com/valinet/nbt-aacp/releases) · [Discussions](https://github.com/valinet/nbt-aacp/discussions)
+
+There is no installer for this build on GitHub. The install steps and downloads further down are for the main build and don't include what is listed here.
+
+## What I added
+
+| Feature | Where to set it | Default | Tested in my car? |
+|---|---|---|---|
+| **M View by distance:** the cluster keeps Engine / EDC / Steering until a turn is near | Settings > Navigation > M View > Show directions | Always show directions | Yes, parked and driving |
+| **M View by speed:** a second, longer distance at higher speed | Same page > At higher speed, Higher speed starts at | Same distance, 60 mph | Driven and seemed fine, no log yet |
+| **Delay after switching to M View:** the readout stays for 3 to 10 seconds first | Same page > Keep readout after switching | Off | Yes, parked and driving |
+| **Lanes in the cluster while the HUD is on** | Automatic | On | **Not yet**, only on the PC |
+| **Oil temperature until warm:** a small box over the phone's picture | Settings > Display > Overlay | Off | The box works, but the value isn't proven (see below) |
+
+The M View page and the oil box only show in M cars. The plugin reads the VIN and looks for `WBS` at the start. A normal BMW begins with `WBA`, also with the M Sport package. For a swapped head unit, the files `m-car` and `m-car-off` in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/` decide by hand.
+
+## Why, and how it works
+
+### M View by distance and speed
+On my car, M2 puts the M view on the HUD and moves the directions into the cluster. There they cover the Engine / EDC / Steering readout for the whole route, even when the next turn is miles away.
+
+- Far from a turn, the plugin shows no guidance in the cluster, so the car's own readout comes back. Near the turn, the directions take over. The directions on the HUD don't change.
+- One distance doesn't fit every road, because the same distance is gone much sooner on a highway. I use 0.7 miles below 60 mph and 1.5 miles above it.
+- The speed comes from the car (`driving.speedActual` in `/fs/ram3/nbt-aa-trip`). It goes back to the short distance only 5 mph (8 km/h) below the switching speed, so it doesn't flip back and forth.
+- Once directions show for a turn, they stay until that turn is done. Braking for an exit doesn't hide them again.
+
+Code: [near_turn.hpp](src/android_auto/knob/near_turn.hpp) has the distance and speed logic with no car code in it, [nbt_cluster.cpp](src/android_auto/knob/nbt_cluster.cpp) uses it, and [m_car.h](src/idrive/m_car.h) has the VIN check. All values are in [docs/SETTINGS.md](docs/SETTINGS.md#m-view).
+
+### Delay after switching to M View
+I switch to M2 to overtake, and that is when I want the readout. So it stays for a few seconds before directions may cover it. Within 300 m of a turn the directions come at once.
+
+### Lanes in the cluster while the HUD is on
+With the HUD on and the directions in the cluster, the picture goes into the areas `0x05` / `0x06`, which show about 145 x 120. The lane row sits at y 128 to 160, so it was cut off completely.
+
+When there are lanes, the whole picture is now drawn at 0.66 of its size, which puts the row at y 89 to 110. A wide row also moves to the left. Without lanes, nothing changes. This part isn't limited to M cars.
+
+### Oil temperature until warm
+A small box in the top right corner shows the oil temperature with a bar, and goes away once it reaches 176 °F (80 °C). The idea is to know when the engine is ready to be driven hard.
+
+**Don't rely on it yet.** In my car, the oil and coolant values were the same both times I compared them, cold and warm, so the number may really be the coolant, which warms up faster than the oil.
+
+## What it is based on
+- The main build's [pre-release 174](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.27.174-f564d09d).
+- The HUD and cluster arrow fixes by [logisk](https://github.com/logisk) and [ghreyy59](https://github.com/ghreyy59) from [#396](https://github.com/valinet/nbt-aacp/pull/396). My part in those was the trace and the car tests in [discussion 268](https://github.com/valinet/nbt-aacp/discussions/268).
+- [Every change compared with pre-release 174](https://github.com/Deadlesszombie/nbt-aacp/compare/f564d09ddc48075878b978aab59e8b067515a42d...test-build)
+
+The plan is to offer the lanes and M View parts to the main build as separate pull requests. The oil box stays a personal project.
+
+---
+
+*Everything below is the main build's own README.*
+
 <div align="center">
 
 <h1><img src="docs/images/hero.jpg" width="100%" alt="NBT CarPlay / Android Auto: CarPlay and Android Auto on the original BMW NBT head unit, wireless or on the cable, with the instrument cluster and the head-up display"></h1>
