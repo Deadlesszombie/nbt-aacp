@@ -66,10 +66,11 @@ directions are not changed. Takes effect within 2 seconds. The idea, the files a
 
 | Option | What it does | Default |
 |---|---|---|
-| Show directions | How near a turn: Always, from 2 miles (3.2 km) to 0.2 miles (300 m), or Never (on the HUD only). | Always |
+| Show directions | How near a turn: Always, from 2 mi to 0.2 mi (3 km to 300 m), or Never (on the HUD only). | Always |
 | At higher speed | Another distance from the speed below on, by the car's own speed. Once shown for a turn, the directions stay until it is behind, also when you brake for it. | Same |
-| Higher speed starts at | 30 to 75 mph (48 to 121 km/h). It ends 5 mph (8 km/h) lower, so the cluster doesn't go back and forth. | 60 mph |
-| Keep readout after switching | When you switch M view on, to overtake for example, the readout stays this long before directions may cover it. 3 to 10 seconds, not closer than 300 m to a turn. | Off |
+| Higher speed from | 30 to 75 mph (50 to 130 km/h). It ends 5 mph (8 km/h) lower, so the cluster doesn't go back and forth. | 60 mph |
+| Delay after switch | When you switch M view on, to overtake for example, the readout stays this long before directions may cover it. 3 to 10 seconds, not closer than 300 m to a turn. | Off |
+| Units | Miles or kilometres on this page. Automatic: as set in iDrive, kilometres if the car doesn't say. | Automatic |
 
 ## System
 

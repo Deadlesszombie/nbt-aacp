@@ -12,8 +12,9 @@ There is no installer for this build on GitHub. The install steps and downloads 
 | Feature | Where to set it | Default | Tested in my car? |
 |---|---|---|---|
 | **M View by distance:** the cluster keeps Engine / EDC / Steering until a turn is near | Settings > Navigation > M View > Show directions | Always show directions | Yes, parked and driving |
-| **M View by speed:** a second, longer distance at higher speed | Same page > At higher speed, Higher speed starts at | Same distance, 60 mph | Driven and seemed fine, no log yet |
-| **Delay after switching to M View:** the readout stays for 3 to 10 seconds first | Same page > Keep readout after switching | Off | Yes, parked and driving |
+| **M View by speed:** a second, longer distance at higher speed | Same page > At higher speed, Higher speed from | Same distance, 60 mph | Driven and seemed fine, no log yet |
+| **Miles or kilometres** on the M View page, round numbers in either | Same page > Units | As set in iDrive | Not yet |
+| **Delay after switching to M View:** the readout stays for 3 to 10 seconds first | Same page > Delay after switch | Off | Yes, parked and driving |
 | **Lanes in the cluster while the HUD is on** | Automatic | On | **Not yet**, only on the PC |
 | **Oil temperature until warm:** a small box over the phone's picture | Settings > Display > Overlay > Oil temperature until warm | Off | An earlier version of the box worked. The value isn't proven (see below) |
 
