@@ -1,0 +1,105 @@
+# M View: the M readout and the directions
+
+For cars of BMW M's (M2, M3, M4 ...) with a 6WA-extended cluster and a head-up display. Settings > Navigation > **M View**.
+Everything is off by default: without a choice there, the cluster gets the same messages as before.
+
+[The idea](#the-idea) · [What the driver sees](#what-the-driver-sees) · [Settings](#settings) · [Which cars](#which-cars) ·
+[How it works](#how-it-works) · [Tests](#tests) · [Limits](#limits)
+
+## The idea
+
+An M car can show its M view (revs, gear, speed) on the HUD. The HUD has no room for directions then, so the car moves them into
+the cluster. There they cover the Engine / EDC / Steering readout, for the whole route, also when the next turn is miles away.
+In an F82 the M1 button has the directions on the HUD and M2 the M view, and the driver goes back and forth between them, for
+example to overtake. The readout is wanted right then.
+
+So the directions take the place only when they are needed: near a turn. Far from it the car's own readout is back.
+
+## What the driver sees
+
+| | On the HUD | In the cluster |
+|---|---|---|
+| Directions on the HUD (M1) | Directions, as always | The car's own |
+| M view on the HUD (M2), turn far away | M view | Engine / EDC / Steering |
+| M view on the HUD (M2), turn near | M view | Directions |
+| Just switched from M1 to M2, with the delay | M view | Engine / EDC / Steering for some seconds, then as above |
+
+- **By speed.** The same distance is gone much sooner on a highway, so there can be a second one from a chosen speed on.
+- **A turn that was shown stays shown.** Braking for an exit brings the speed below the limit, and the shorter distance would
+  hide the directions right before it. They stay until that turn is behind.
+- **The delay never hides a close turn.** Within 300 m the directions come at once.
+
+## Settings
+
+Settings > Navigation > M View. A choice counts within 2 seconds, no restart. Each row writes one file in
+`/var/opt/hmi/data/rw/NbtAndroidAutoRT/`; the default has no file.
+
+| Row | Choices | Default | File | In the file |
+|---|---|---|---|---|
+| Show directions | Always, 2 / 1.5 / 1.2 / 1 / 0.7 / 0.5 / 0.2 miles, Never | Always | `cluster-near-only` | metres, 0 for Never |
+| At higher speed | Same, and the choices above | Same | `cluster-near-fast` | metres, 0, or `always` |
+| Higher speed starts at | 30, 40, 50, 55, 60, 65, 70, 75 mph | 60 mph | `cluster-near-speed` | km/h |
+| Keep readout after switching | Off, 3, 5, 8, 10 seconds | Off | `cluster-m-delay` | seconds |
+
+- The rows show miles and kilometres. A number written by hand works too (at most 5000 m and 30 s); the menu shows the nearest
+  choice.
+- **Never** means that the directions are only on the HUD, in M1.
+- An example, from the F82 it was made in: 0.7 miles, 1.5 miles from 60 mph on, and 5 seconds.
+- The web page on port 8000 has the same rows.
+
+## Which cars
+
+The page is only there in a car of BMW M's, and `nbt_cluster` reads the files only there. The plug-in takes it from the VIN:
+`WBS` is BMW M's maker code, while a BMW with an M Sport package has `WBA`. It keeps the answer in `/fs/ram3/nbt-aa-m-car`
+and logs only yes or no, never the VIN.
+
+A head unit out of another car can be told by hand, with an empty file in the folder above: `m-car` (it is one) or `m-car-off`
+(it is none). `m-car` wins over `m-car-off`, and both over the VIN.
+
+## How it works
+
+All of it is in `nbt_cluster`, once per pass of its main loop (100 ms), and only on a 6WA without the colour layout.
+
+1. **Where the directions are.** The cluster's state word, `82/00 C01`: `5C78` on the HUD, `5C7C` in the cluster with the HUD on.
+   Only with `5C7C` anything is held back. The size in `52/00 CFF` counts as well, whichever came last (discussion 268). A new
+   place counts once it has stood still for 0.3 s, so M1, M2, M1 in a second ends in one change.
+2. **How fast.** `driving.speedActual`, once a second, from `/fs/ram3/nbt-aa-trip`, which the plug-in writes for the trip box.
+   The higher speed ends 8 km/h (5 mph) below where it starts. While the speed is unknown, the last answer stays.
+3. **How near.** `nearturn::Near`: near from the chosen distance on, and 50 m more to leave. The limit may grow for a turn that
+   is shown, but not shrink. When the distance jumps up by more than 150 m, that is the next turn and it is judged anew.
+4. **Holding back.** Area 0x01, the guidance's, is switched off, and once more 700 ms later, as the cluster may open it itself
+   when the directions move there. Hiding only the street, the distance or the unit does not bring the readout back.
+5. **"Route guidance active" (`52/00 276`) stays on meanwhile.** Off, it would also close iDrive's own guidance, and the cluster
+   would have no reason to say where the directions are. The end of the route ends it as before.
+
+| Part | Where |
+|---|---|
+| Distance, speed and delay, without anything of the car in it | `src/android_auto/knob/near_turn.hpp` |
+| Files, state word, area on and off | `src/android_auto/knob/nbt_cluster.cpp` ("near-only") |
+| Is it a car of BMW M's | `src/idrive/m_car.h`, `onVin` in `aa_entry_plugin.cpp` |
+| The rows and their files | `src/idrive/settings.hpp` (`kNearChoice`, `kFastChoice`, `kCutChoice`, the delay), pages 93, 79, 90, 91, 92 in `NbtAndroidAuto.xml`, texts 306 to 310 |
+| The same rows on the web page | `src/remote/menu.hpp` (`hidden`) |
+
+The log says each change, with the distance: `[cluster] near-only: guidance shown (2380 m)`, `the cluster left to the car`,
+`the cluster left to the car, just moved there`, and `from 97 km/h` / `below 89 km/h`.
+
+## Tests
+
+| Part | Car (Deadlesszombie's F82 M4, 2015) | PC |
+|---|---|---|
+| Distance | Yes, parked and driving | Yes |
+| Delay | Yes, parked and driving | Yes |
+| Higher speed | Driven and it seemed right, no log yet | Yes |
+| Menu, web page | Yes | Yes |
+| Other M cars, cars that are none | No | The cluster gets the same messages as without the files |
+
+PC: `test_cluster_detect_host.cpp` (the logic), `test_cluster_stream_host.cpp` (every message to the cluster, with 41 quick
+changes between M1 and M2), `test_remote_host.cpp` (the menu).
+
+To try it parked: web page > Cluster > What the cluster shows > Manual, a turn, M2. Type distances with the unit (`1500 m`,
+then `200 m`).
+
+## Limits
+
+- Only for the 6WA-extended with a HUD. A 6WB and a 6WA-full are left alone.
+- Seen in one car only. Whether an F80 or F87 shows the same state word is not known yet.
