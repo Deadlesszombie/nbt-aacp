@@ -89,9 +89,11 @@ Oldest first, dates in US Eastern time.
 | Phone | Samsung Galaxy S26 Ultra with Android Auto. CarPlay isn't tested |
 | Wireless | Spedal 2-in-1 adapter (CL322M). The car sees it as a phone on the cable, so the phone is set up under Wired |
 
-**How that differs from the normal setup:** the [install steps](#install) ask for both `REMOTE_HMI` and `TERMINAL_UI` to be active in the head unit's coding. In my car the plugin works with `REMOTE_HMI` alone. Coding `TERMINAL_UI` with BimmerCode crashed the display, and restoring the old coding fixed it. I haven't tried it with E-Sys.
+**How that differs from the normal setup:** the [install steps](#install) ask for both `REMOTE_HMI` and `TERMINAL_UI` to be active in the head unit's coding. In my car the plugin works with `REMOTE_HMI` alone. I can't activate `TERMINAL_UI` with BimmerCode: when I tried, the display crashed, and restoring the old coding fixed it. I haven't tried it with E-Sys, because everything has worked without it.
 
-I can't say whether the mix of 2016 and 2020 software has anything to do with that. If your car behaves the same way, my [compatibility report](https://github.com/valinet/nbt-aacp/discussions/70) is the place to compare.
+My best guess at the reason is a missing FSC (BMW's activation code) for the online apps, which was never activated in my car. I haven't confirmed that.
+
+I also can't say whether the mix of 2016 and 2020 software plays a part. If your car behaves the same way, my [compatibility report](https://github.com/valinet/nbt-aacp/discussions/70) is the place to compare.
 
 ---
 
