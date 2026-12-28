@@ -77,9 +77,10 @@ Oldest first, dates in US Eastern time.
 
 | | |
 |---|---|
-| Car | 2015 BMW F82 M4 |
-| Head unit | Original NBT, not the EVO: `NBT_L15184A` |
-| Software level (I-Step) | About November 2016. I don't have the exact level yet |
+| Car | 2015 BMW F82 M4 in Black Sapphire Metallic, Executive package |
+| Engine and gearbox | S55 with the DCT |
+| Head unit | Original NBT, not the EVO: `NBT_L15184A`. No ATM (telematics) module in the car |
+| Software level (I-Step) | About November 2016 for most of the car. I don't have the exact level yet |
 | FEM (front body module) | On 2020 software, so newer than the rest of the car. A coder updated it to fix a glitch with aftermarket headlights (see below) |
 | Instrument cluster | 6WA-extended |
 | Head up display | Yes. M1 shows directions on it, M2 shows the M view |
@@ -94,11 +95,14 @@ Oldest first, dates in US Eastern time.
 
 | | |
 |---|---|
-| Engine tune | bootmod3 (BM3) Stage 2 |
-| Transmission tune | xHP Stage 3 |
+| Tune | bootmod3 (BM3) for the engine, xHP for the gearbox |
 | Downpipes | MAD 3.5" FatBoy |
 | Midpipe | MAD single midpipe |
+| Intake | Dinan drop-in filters in the stock airbox |
+| Engine bay | VTT crank capture plate, Mishimoto catch can |
+| Brakes | OEM rotors with EBC Yellowstuff pads |
 | Headlights | SJC V2 IKON, in place of BMW's Adaptive Xenons |
+| Coded | Brake force display, GTS steering, differential and EDC |
 
 None of this is needed for CarPlay or Android Auto.
 
