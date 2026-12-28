@@ -225,8 +225,8 @@ const char* const kDelayAbout[]={"Directions cover the readout at once",kDelayLi
 // nbt_decoder (decoder.oilwarm): until which temperature it shows the oil's, and the unit it shows it in
 const char* const kOilValues[]={"off","80C","176F"};
 const char* const kOilShown[]={"Off","To 80 \xc2\xb0" "C","To 176 \xc2\xb0" "F"};
-const char* const kOilAbout[]={"Never show the oil temperature","Small box that goes once the oil is warm, in Celsius",
-                               "Small box that goes once the oil is warm, in Fahrenheit"};
+const char* const kOilAbout[]={"Never show the oil temperature","In Celsius until the oil is warm",
+                               "In Fahrenheit until the oil is warm"};
 const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46,false,kOpenValues,kOpenShown,kOpenShown,kOpenAbout},
                          {"drive-side","Driver side",3,0,4020,48,false,kSideValues,kSideShown,kSideTitles,kSideAbout},
                          {"color-scheme","Suggested Appearance",3,0,4040,49,false,kSchemeValues,kSchemeShown,kSchemeShown,kSchemeAbout},
@@ -240,7 +240,7 @@ const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46
                          {"cluster-near-speed","Higher speed from",8,4,4210,91,false,kCutValues,kCutShown,kCutShown,kCutAbout},
                          {"cluster-m-delay","Delay after switch",5,0,4220,92,false,kDelayValues,kDelayShown,kDelayShown,kDelayAbout},
                          {"cluster-near-units","Units",3,0,4240,95,false,kUnitsValues,kUnitsShown,kUnitsShown,kUnitsAbout},
-                         {"decoder.oilwarm","Oil temperature until warm",3,0,4540,94,false,kOilValues,kOilShown,kOilShown,kOilAbout}};
+                         {"decoder.oilwarm","Oil temp until warm",3,0,4540,94,false,kOilValues,kOilShown,kOilShown,kOilAbout}};
 const int kChoiceCount=sizeof(kChoices)/sizeof(kChoices[0]);
 // "Overlay" opens page 74, whose first row (a name and its value, as the rows above) opens the options' page 78;
 // ids as a row's from its base

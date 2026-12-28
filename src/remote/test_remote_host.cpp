@@ -805,8 +805,8 @@ static void testMenu() {
                                           menu::act(4229, 2, false, 'a') == menu::kDone && theFile(pkg + "/cluster-m-delay") == "5\n" && chosen(menu::json('a'), 4227, 2) &&
                                           menu::act(4229, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/cluster-m-delay") && menu::act(4229, 5, false, 'a') == menu::kUnknown);
     check("units: Automatic", menu::act(4249, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/cluster-near-units"));
-    // "Oil temperature until warm": decoder.oilwarm, none for Off; one written by hand shows as its unit's row
-    check("oil temperature", j.find("\"4540\":{\"opens\":94,\"rows\":[[\"Oil temperature until warm\",\"Off\"]]}") != string::npos &&
+    // "Oil temp until warm": decoder.oilwarm, none for Off; one written by hand shows as its unit's row
+    check("oil temperature", j.find("\"4540\":{\"opens\":94,\"rows\":[[\"Oil temp until warm\",\"Off\"]]}") != string::npos &&
                              menu::act(4549, 1, false, 'a') == menu::kDone && theFile(pkg + "/decoder.oilwarm") == "80C\n" && chosen(menu::json('a'), 4547, 1) &&
                              menu::act(4549, 2, false, 'a') == menu::kDone && theFile(pkg + "/decoder.oilwarm") == "176F\n" && chosen(menu::json('a'), 4547, 2) &&
                              menu::act(4549, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/decoder.oilwarm") && menu::act(4549, 3, false, 'a') == menu::kUnknown);
