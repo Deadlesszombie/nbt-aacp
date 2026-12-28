@@ -197,7 +197,7 @@ const char* const kStepFile="/fs/ram3/nbt-aa-step";
 //       page), Bring session to front (46, open-on-connect), Keep phone connected (72,
 //       maintain-bt-on, from the next boot)
 //     Display (66): Layout (69), Driver side (48), Suggested Appearance (49), Overlay (74: what
-//       nbt_decoder's box shows, 78, its side, the frame rate)
+//       nbt_decoder's box shows, 78, its side, the oil temperature until warm, 94, the frame rate)
 //     Sound (67): Listen to CarPlay / Android Auto (828 / 791, its text by the phone: ticked while the main source is
 //       ours, nbt_knob's nbt-aa-source vs nbt-aa-auxsource; a push asks nbt_knob, nbt-aa-listen, for that source and
 //       play; greyed out without a session), Audio gain (a gauge, kGain),
@@ -1040,8 +1040,8 @@ struct PictureCell : bmw::Variant::Box {
     int type() const { return 0x57; }
     Box* clone() const { return new PictureCell(id); }
 };
-// the page each row with a value is on, as its menuMask bit: Connections, Display, Sound, Interaction, M View
-const unsigned kRowPage[kChoiceCount]={kPageBit,kPageBit<<1,kPageBit<<1,kPageBit<<2,kPageBit<<1,kPageBit,kPageBit<<1,kPageBit<<3,kMViewPageBit,kMViewPageBit,kMViewPageBit,kMViewPageBit};
+// the page each row with a value is on, as its menuMask bit: Connections, Display, Sound, Interaction, M View, Overlay
+const unsigned kRowPage[kChoiceCount]={kPageBit,kPageBit<<1,kPageBit<<1,kPageBit<<2,kPageBit<<1,kPageBit,kPageBit<<1,kPageBit<<3,kMViewPageBit,kMViewPageBit,kMViewPageBit,kMViewPageBit,kOverlayPageBit};
 class Entry : public bmw::Runnable {
 public:
     BoxSlot boxSlots[kBoxCount];

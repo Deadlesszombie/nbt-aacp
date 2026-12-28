@@ -215,6 +215,11 @@ const char* const kDelayValues[]={"0","3","5","8","10"};
 const char* const kDelayShown[]={"Off","3 seconds","5 seconds","8 seconds","10 seconds"};
 const char* const kDelayLine="For overtaking: directions wait this long";
 const char* const kDelayAbout[]={"Directions cover the readout at once",kDelayLine,kDelayLine,kDelayLine,kDelayLine};
+// nbt_decoder (decoder.oilwarm): until which temperature it shows the oil's, and the unit it shows it in
+const char* const kOilValues[]={"off","80C","176F"};
+const char* const kOilShown[]={"Off","To 80 \xc2\xb0" "C","To 176 \xc2\xb0" "F"};
+const char* const kOilAbout[]={"Never show the oil temperature","Small box that goes once the oil is warm, in Celsius",
+                               "Small box that goes once the oil is warm, in Fahrenheit"};
 const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46,false,kOpenValues,kOpenShown,kOpenShown,kOpenAbout},
                          {"drive-side","Driver side",3,0,4020,48,false,kSideValues,kSideShown,kSideTitles,kSideAbout},
                          {"color-scheme","Suggested Appearance",3,0,4040,49,false,kSchemeValues,kSchemeShown,kSchemeShown,kSchemeAbout},
@@ -226,7 +231,8 @@ const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46
                          {"cluster-near-only","Show directions",9,0,4180,79,false,kNearValues+1,kNearShown+1,kNearShown+1,kNearAbout+1},
                          {"cluster-near-fast","At higher speed",10,0,4200,90,false,kNearValues,kNearShown,kNearShown,kNearAbout},
                          {"cluster-near-speed","Higher speed starts at",8,4,4210,91,false,kCutValues,kCutShown,kCutShown,kCutAbout},
-                         {"cluster-m-delay","Keep readout after switching",5,0,4220,92,false,kDelayValues,kDelayShown,kDelayShown,kDelayAbout}};
+                         {"cluster-m-delay","Keep readout after switching",5,0,4220,92,false,kDelayValues,kDelayShown,kDelayShown,kDelayAbout},
+                         {"decoder.oilwarm","Oil temperature until warm",3,0,4540,94,false,kOilValues,kOilShown,kOilShown,kOilAbout}};
 const int kChoiceCount=sizeof(kChoices)/sizeof(kChoices[0]);
 // "Overlay" opens page 74, whose first row (a name and its value, as the rows above) opens the options' page 78;
 // ids as a row's from its base
@@ -250,7 +256,7 @@ static inline unsigned choiceListAction(const Choice& c) { return c.base+9; }
 //     cluster's overlay menu: None = no panel-at-start; All = decoder.panelsize "full"; Vehicle = decoder.panelpage2
 //     (the small box on its second page); Trip = neither. The session that runs follows at once
 //     (/fs/ram3/nbt-aa-panel-off, nbt-aa-panel-page2).
-const int kAudioSourceChoice=3, kLayoutChoice=4, kBtChoice=5, kOverlayChoice=6, kNearChoice=8, kFastChoice=9, kCutChoice=10;   // indexes in kChoices
+const int kAudioSourceChoice=3, kLayoutChoice=4, kBtChoice=5, kOverlayChoice=6, kNearChoice=8, kFastChoice=9, kCutChoice=10, kOilChoice=12;   // indexes in kChoices
 // "Audio gain" (Sound, user 2026-12-08): a gauge (component 930).
 // Its raGaugeModel 933 holds the level in dB (-24 .. +24, increment 3, as the XML says); its changeAction 1111 fires
 // on every rotary step so the plugin writes kGainLive in RAM (polled every 50 ms by cp_audio / aa_media_out) and
@@ -314,6 +320,7 @@ static inline int choiceGet(const Choice& c) {
     }
     if(&c==&kChoices[kFastChoice]&&*b>='0'&&*b<='9')return atoi(b)==0?c.n-1:nearestValue(c,atoi(b),2,c.n-2);
     if(&c==&kChoices[kCutChoice]){const int v=atoi(b);return v<20||v>300?c.def:nearestValue(c,v,0,c.n-1);}   // as nbt_cluster takes it
+    if(&c==&kChoices[kOilChoice])return strchr(b,'F')||strchr(b,'f')?2:1;   // another temperature written by hand: its unit's row
     for(int i=0;i<c.n;++i){const size_t l=strlen(c.values[i]);if(!strncmp(b,c.values[i],l)&&(b[l]=='\n'||b[l]==0||b[l]=='\r'))return i;}
     return c.def;
 }
