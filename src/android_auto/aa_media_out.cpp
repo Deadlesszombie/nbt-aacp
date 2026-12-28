@@ -515,8 +515,14 @@ bool openWith(Out& o, unsigned bytes, unsigned pkgs) {
     return true;
 }
 
+// Test for issue 408 (Nunovaz9117's idea, not car tested): with this package file f3 gets 8192 bytes x6 instead of 4096
+// x11, so 86 packages a second instead of 172 with the same 58 ms filled ahead. If the input refuses it: as before.
+const char* const kBigPackages = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/audio-8192";
 bool openOut(Out& o) {
-    if (strstr(o.endpoint, "multich")) return openWith(o, 4096, 11) || openWith(o, 4096, 3);   // f3, see above
+    if (strstr(o.endpoint, "multich")) {   // f3, see above
+        if (access(kBigPackages, F_OK) == 0 && openWith(o, 8192, 6)) return true;
+        return openWith(o, 4096, 11) || openWith(o, 4096, 3);
+    }
     if (openWith(o, g_pkgBytes, g_pkgs)) return true;
     if (g_pkgBytes == 1024 && g_pkgs == 2) return false;
     return openWith(o, 1024, 2);   // car-tested 2026-11-18
