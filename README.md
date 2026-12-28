@@ -17,6 +17,7 @@ There is no installer for this build on GitHub. The install steps and downloads 
 | **Delay after switching to M View:** the readout stays for 3 to 10 seconds first | Same page > Delay after switch | Off | Yes, parked and driving |
 | **Lanes in the cluster while the HUD is on** | Automatic | On | **Not yet**, only on the PC |
 | **Oil temperature until warm:** a small box over the phone's picture | Settings > Display > Overlay > Oil temp until warm | Off | An earlier version of the box worked. The value isn't proven (see below) |
+| **Bigger sound packages:** a test for [issue 408](https://github.com/valinet/nbt-aacp/issues/408), to see if they save CPU time (Nunovaz9117's idea) | Empty file `audio-8192` in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/`, then restart | Off | **Not yet** |
 
 The M View page only shows in M cars. The plugin reads the VIN and looks for `WBS` at the start. A normal BMW begins with `WBA`, also with the M Sport package. For a swapped head unit, the files `m-car` and `m-car-off` in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/` decide by hand.
 
