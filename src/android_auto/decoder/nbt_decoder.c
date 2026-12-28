@@ -2065,7 +2065,7 @@ static void fps_policy(long long now)
     g_fps.h = h;
 }
 
-/* ---- the oil temperature until the engine is warm ("Oil temperature until warm" in Display > Overlay) ----
+/* ---- the oil temperature until the engine is warm ("Oil temp until warm" in Display > Overlay) ----
  * decoder.oilwarm in the package: the temperature the oil is warm from, "80" or "80C" in degrees C, "176F" in degrees F
  * (shown in the same unit), empty = 80 C, kept within 40..130 C. A small box in the top right corner (above the trip box's
  * usual place, inside the phone's navigation bar when that is on the right): the oil can, the temperature and a bar that

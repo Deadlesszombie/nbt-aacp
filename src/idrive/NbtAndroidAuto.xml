@@ -438,7 +438,7 @@
           <list id="4147" model="4148" action="4149"/>
         </components>
       </hmiState>
-      <hmiState id="94" parentId="74" textModel="6080" text="Oil temperature until warm">
+      <hmiState id="94" parentId="74" textModel="6080" text="Oil temp until warm">
         <components>
           <list id="4547" model="4548" action="4549"/>
         </components>
