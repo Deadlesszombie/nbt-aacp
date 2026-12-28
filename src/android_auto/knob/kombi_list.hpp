@@ -50,7 +50,7 @@ struct Info {
 
 inline void put16(std::vector<uint8_t>& v, unsigned x) { v.push_back((uint8_t)(x >> 8)); v.push_back((uint8_t)x); }
 
-// UTF-8 to UTF-16BE, at most maxChars characters (kMaxChars for the CA lists; kombi_basic.hpp 30). Left out, with the
+// UTF-8 to UTF-16BE, at most maxChars characters (kMaxChars for the CA lists; kombi_basic.hpp 25 too). Left out, with the
 // space they leave (owner 2026-12-19: "Iubi \u2764\ufe0f" showed as "Iubi ?"): emoji and anything outside the BMP, the
 // symbols the cluster shows as '?' (ctext::symbol: hearts, stars, arrows, bullets, variation selectors), a broken
 // sequence; until then each was '?'
