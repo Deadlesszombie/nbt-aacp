@@ -90,6 +90,18 @@ Oldest first, dates in US Eastern time.
 | Phone | Samsung Galaxy S26 Ultra with Android Auto. CarPlay isn't tested |
 | Wireless | Spedal 2-in-1 adapter (CL322M). The car sees it as a phone on the cable, so the phone is set up under Wired |
 
+**Modifications**
+
+| | |
+|---|---|
+| Engine tune | bootmod3 (BM3) Stage 2 |
+| Transmission tune | xHP Stage 3 |
+| Downpipes | MAD 3.5" FatBoy |
+| Midpipe | MAD single midpipe |
+| Headlights | SJC V2 IKON, in place of BMW's Adaptive Xenons |
+
+None of this is needed for CarPlay or Android Auto.
+
 **How that differs from the normal setup:** the [install steps](#install) ask for both `REMOTE_HMI` and `TERMINAL_UI` to be active in the head unit's coding. In my car the plugin works with `REMOTE_HMI` alone. I can't activate `TERMINAL_UI` with BimmerCode: when I tried, the display crashed, and restoring the old coding fixed it. I haven't tried it with E-Sys, because everything has worked without it.
 
 My best guess at the reason is a missing FSC (BMW's activation code) for the online apps. I haven't confirmed that.
