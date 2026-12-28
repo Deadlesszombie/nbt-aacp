@@ -3732,6 +3732,7 @@ bool g_hmiClosed = false;   // that last one closed the HMI's list (its info, fo
 // FktIDs Get to 0101 E0/00 and to 3002 E0/02 at each link up; the answers under g_mx, the rest main thread only
 bool g_kombiAnswered = false, g_basicAnswered = false;
 bool g_basic = false;
+long long g_skipMs = 0;     // the last push on next / previous in the track list (kbasic::backToTitle; 0: none)
 long long g_probeMs = 0;    // the Gets went then (0: not yet on this link)
 bool g_probeAgain = false;  // ... and once more, half way to the decision (a lost answer must not make a 6WA "basic")
 int g_kind = kbasic::kWait;
@@ -3930,6 +3931,7 @@ void close(nbt::most::Client& most, const char* why) {
 
 void begin(Kind k, const kombi::Info& info, int timeoutMs) {
     g_cur.kind = k;
+    g_skipMs = 0;
     g_cur.rows.clear();
     g_cur.act.clear();
     g_cur.info = info;
@@ -4158,6 +4160,7 @@ void callAgain(nbt::most::Client& most, const char* why) {
 // title yet: the skip at once, as before (trackList).
 void onTurn(nbt::most::Client& most, int dir) {
     if (g_cur.kind != kNone && g_cur.kind != kEnded) {
+        g_skipMs = 0;   // the driver picks a row: it stays
         if (moveFocus(dir)) position(most);
         extend();
         return;
@@ -4179,6 +4182,7 @@ void onPush(nbt::most::Client& most) {
         const std::string a = g_cur.act[g_cur.focus - 1];
         extend();
         act(most, a);
+        if (g_basic && g_cur.kind == kMedia && (a == "next" || a == "prev")) g_skipMs = nowMs();
         return;
     }
     if (callNow()) { callAgain(most, "push"); return; }
@@ -4328,11 +4332,16 @@ void step(nbt::most::Client& most) {
         g_titlePollMs = now;
         if (shownTitle() != g_title) {
             const long long until = g_cur.until;
-            mediaList(g_cur.focus);
+            mediaList(kbasic::backToTitle(g_skipMs, now, true) ? 2 : g_cur.focus);
             g_cur.until = until;
             show(most, "title");
             return;
         }
+    }
+    if (g_cur.kind == kMedia && kbasic::backToTitle(g_skipMs, now, false)) {
+        g_skipMs = 0;
+        g_cur.focus = 2;
+        position(most);
     }
     if (hmi > g_cur.sentMs && now - hmi >= kHmiAfterMs) {
         // the HMI's close cleared our track list too; sent again, it blinked back, more than once when the HMI opened and
