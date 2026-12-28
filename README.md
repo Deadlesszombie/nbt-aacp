@@ -95,7 +95,7 @@ Oldest first, dates in US Eastern time.
 
 | | |
 |---|---|
-| Tune | bootmod3 (BM3) for the engine, xHP for the gearbox |
+| Tune | bootmod3 (BM3) Stage 2 for the engine, xHP Stage 3 for the gearbox. I change it often |
 | Downpipes | MAD 3.5" FatBoy |
 | Midpipe | MAD single midpipe |
 | Intake | Dinan drop-in filters in the stock airbox |
