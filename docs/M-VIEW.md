@@ -10,8 +10,8 @@ Everything is off by default: without a choice there, the cluster gets the same 
 
 An M car can show its M view (revs, gear, speed) on the HUD. The HUD has no room for directions then, so the car moves them into
 the cluster. There they cover the Engine / EDC / Steering readout, for the whole route, also when the next turn is miles away.
-In an F82 the M1 button has the directions on the HUD and M2 the M view, and the driver goes back and forth between them, for
-example to overtake. The readout is wanted right then.
+By default M1 leaves the M view off and M2 turns it on, so a driver goes back and forth between them, for example to overtake. The
+readout is wanted right then. Each button can be set either way in the car's M settings: M view on in both, in one or in neither.
 
 So the directions take the place only when they are needed: near a turn. Far from it the car's own readout is back.
 
@@ -19,10 +19,13 @@ So the directions take the place only when they are needed: near a turn. Far fro
 
 | | On the HUD | In the cluster |
 |---|---|---|
-| Directions on the HUD (M1) | Directions, as always | The car's own |
-| M view on the HUD (M2), turn far away | M view | Engine / EDC / Steering |
-| M view on the HUD (M2), turn near | M view | Directions |
-| Just switched from M1 to M2, with the delay | M view | Engine / EDC / Steering for some seconds, then as above |
+| M view off (M1 by default) | Directions, as always | The car's own |
+| M view on (M2 by default), turn far away | M view | Engine / EDC / Steering |
+| M view on, turn near | M view | Directions |
+| M view just switched on, with the delay | M view | Engine / EDC / Steering for some seconds, then as above |
+
+The buttons themselves don't count, only where the cluster says that the directions are. So it works with any setup of M1 and M2:
+with the M view on in both, both act as the second and third row, and with it on in neither, nothing here ever acts.
 
 - **By speed.** The same distance is gone much sooner on a highway, so there can be a second one from a chosen speed on.
 - **A turn that was shown stays shown.** Braking for an exit brings the speed below the limit, and the shorter distance would
@@ -43,7 +46,7 @@ Settings > Navigation > M View. A choice counts within 2 seconds, no restart. Ea
 
 - The rows show miles and kilometres. A number written by hand works too (at most 5000 m and 30 s); the menu shows the nearest
   choice.
-- **Never** means that the directions are only on the HUD, in M1.
+- **Never** means that the directions only show on the HUD, while the M view is off.
 - An example, from the F82 it was made in: 0.7 miles, 1.5 miles from 60 mph on, and 5 seconds.
 - The web page on port 8000 has the same rows.
 
@@ -62,7 +65,7 @@ All of it is in `nbt_cluster`, once per pass of its main loop (100 ms), and only
 
 1. **Where the directions are.** The cluster's state word, `82/00 C01`: `5C78` on the HUD, `5C7C` in the cluster with the HUD on.
    Only with `5C7C` anything is held back. The size in `52/00 CFF` counts as well, whichever came last (discussion 268). A new
-   place counts once it has stood still for 0.3 s, so M1, M2, M1 in a second ends in one change.
+   place counts once it has stood still for 0.3 s, so pressing M1, M2, M1 within a second ends in one change.
 2. **How fast.** `driving.speedActual`, once a second, from `/fs/ram3/nbt-aa-trip`, which the plug-in writes for the trip box.
    The higher speed ends 8 km/h (5 mph) below where it starts. While the speed is unknown, the last answer stays.
 3. **How near.** `nearturn::Near`: near from the chosen distance on, and 50 m more to leave. The limit may grow for a turn that
@@ -96,7 +99,7 @@ The log says each change, with the distance: `[cluster] near-only: guidance show
 PC: `test_cluster_detect_host.cpp` (the logic), `test_cluster_stream_host.cpp` (every message to the cluster, with 41 quick
 changes between M1 and M2), `test_remote_host.cpp` (the menu).
 
-To try it parked: web page > Cluster > What the cluster shows > Manual, a turn, M2. Type distances with the unit (`1500 m`,
+To try it parked: web page > Cluster > What the cluster shows > Manual, a turn, and switch the M view on (M2 by default). Type distances with the unit (`1500 m`,
 then `200 m`).
 
 ## Limits
