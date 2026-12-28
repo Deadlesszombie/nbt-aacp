@@ -79,12 +79,13 @@ Oldest first, dates in US Eastern time.
 |---|---|
 | Car | 2015 BMW F82 M4 |
 | Head unit | Original NBT, not the EVO: `NBT_L15184A` |
-| Software level (I-Step) | About November 2016 |
-| FEM (front body module) | On 2020 software, so newer than the rest of the car |
+| Software level (I-Step) | About November 2016. I don't have the exact level yet |
+| FEM (front body module) | On 2020 software, so newer than the rest of the car. A coder updated it to fix a glitch with aftermarket headlights (see below) |
 | Instrument cluster | 6WA-extended |
 | Head up display | Yes. M1 shows directions on it, M2 shows the M view |
 | `REMOTE_HMI` | Active. It already was, I didn't have to code it |
 | `TERMINAL_UI` | **Not active, and it has to stay that way in my car** |
+| SRM | Not used. I never ticked **Install with SRM** in the installer |
 | SSH | Unlocked with HU Tool, on port 31 |
 | Phone | Samsung Galaxy S26 Ultra with Android Auto. CarPlay isn't tested |
 | Wireless | Spedal 2-in-1 adapter (CL322M). The car sees it as a phone on the cable, so the phone is set up under Wired |
@@ -93,7 +94,9 @@ Oldest first, dates in US Eastern time.
 
 My best guess at the reason is a missing FSC (BMW's activation code) for the online apps. I haven't confirmed that.
 
-I also can't say whether the mix of 2016 and 2020 software plays a part. If your car behaves the same way, my [compatibility report](https://github.com/valinet/nbt-aacp/discussions/70) is the place to compare.
+**Why the FEM is newer:** the car came with BMW's Adaptive Xenon headlights, and I fitted aftermarket SJC V2 IKON ones. After that, the turn signals would randomly send a pulse of electricity. The FEM was updated to sort that out, not for CarPlay or Android Auto.
+
+I can't say whether the mix of 2016 and 2020 software plays a part in the `TERMINAL_UI` problem. If your car behaves the same way, my [compatibility report](https://github.com/valinet/nbt-aacp/discussions/70) is the place to compare.
 
 ---
 
