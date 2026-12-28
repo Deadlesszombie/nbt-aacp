@@ -91,7 +91,7 @@ Oldest first, dates in US Eastern time.
 
 **How that differs from the normal setup:** the [install steps](#install) ask for both `REMOTE_HMI` and `TERMINAL_UI` to be active in the head unit's coding. In my car the plugin works with `REMOTE_HMI` alone. I can't activate `TERMINAL_UI` with BimmerCode: when I tried, the display crashed, and restoring the old coding fixed it. I haven't tried it with E-Sys, because everything has worked without it.
 
-My best guess at the reason is a missing FSC (BMW's activation code) for the online apps, which was never activated in my car. I haven't confirmed that.
+My best guess at the reason is a missing FSC (BMW's activation code) for the online apps. I haven't confirmed that.
 
 I also can't say whether the mix of 2016 and 2020 software plays a part. If your car behaves the same way, my [compatibility report](https://github.com/valinet/nbt-aacp/discussions/70) is the place to compare.
 
