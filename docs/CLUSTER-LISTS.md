@@ -168,7 +168,8 @@ Limits:
 - The HMI's close is never heard, so only nbt_knob's timeouts close a list (5 s, the track list 10 s).
 - Navigation, the HUD and the trip computer: not on this cluster. It has no image channel, only this text line.
 - Car-tested in the MINI F56: the flags as drawn (a selectable row has a check mark), "›" / "‹", the icons. In the F30
-  (2026-12-28) and the MINI: 25 characters, and the icons `01`..`0B`. Not tested yet: non-ASCII titles.
+  (2026-12-28) and the MINI: 25 characters, and the icons `01`..`0B`. In the F30 also the check mark on a
+  selectable row and non-ASCII text (`Grüße – Café ñ` shows as it is).
 
 ## The data (nbt_carplay, `cp_iap2.c`)
 
