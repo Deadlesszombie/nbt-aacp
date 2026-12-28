@@ -39,13 +39,16 @@ Settings > Navigation > M View. A choice counts within 2 seconds, no restart. Ea
 
 | Row | Choices | Default | File | In the file |
 |---|---|---|---|---|
-| Show directions | Always, 2 / 1.5 / 1.2 / 1 / 0.7 / 0.5 / 0.2 miles, Never | Always | `cluster-near-only` | metres, 0 for Never |
+| Show directions | Always, 2 / 1.5 / 1.2 / 1 / 0.7 / 0.5 / 0.2 mi or 3 / 2.5 / 2 / 1.5 / 1 km, 500 / 300 m, Never | Always | `cluster-near-only` | metres, 0 for Never |
 | At higher speed | Same, and the choices above | Same | `cluster-near-fast` | metres, 0, or `always` |
-| Higher speed starts at | 30, 40, 50, 55, 60, 65, 70, 75 mph | 60 mph | `cluster-near-speed` | km/h |
-| Keep readout after switching | Off, 3, 5, 8, 10 seconds | Off | `cluster-m-delay` | seconds |
+| Higher speed from | 30, 40, 50, 55, 60, 65, 70, 75 mph or 50, 60, 80, 90, 100, 110, 120, 130 km/h | 60 mph (97 km/h) | `cluster-near-speed` | km/h |
+| Delay after switch | Off, 3, 5, 8, 10 seconds | Off | `cluster-m-delay` | seconds |
+| Units | Automatic, Miles, Kilometres | Automatic | `cluster-near-units` | `mi` or `km` |
 
-- The rows show miles and kilometres. A number written by hand works too (at most 5000 m and 30 s); the menu shows the nearest
-  choice.
+- **Units.** The page shows one unit at a time, with round numbers in it. Automatic takes the one set in iDrive (CDS `vehicle.units`)
+  and kilometres when the car doesn't say. The files are always metric, so changing the unit changes nothing else.
+- A number written by hand works too (at most 5000 m and 30 s). The menu shows the nearest choice, also for one picked in the other
+  unit.
 - **Never** means that the directions only show on the HUD, while the M view is off.
 - An example, from the F82 it was made in: 0.7 miles, 1.5 miles from 60 mph on, and 5 seconds.
 - The web page on port 8000 has the same rows.
@@ -80,7 +83,8 @@ All of it is in `nbt_cluster`, once per pass of its main loop (100 ms), and only
 | Distance, speed and delay, without anything of the car in it | `src/android_auto/knob/near_turn.hpp` |
 | Files, state word, area on and off | `src/android_auto/knob/nbt_cluster.cpp` ("near-only") |
 | Is it a car of BMW M's | `src/idrive/m_car.h`, `onVin` in `aa_entry_plugin.cpp` |
-| The rows and their files | `src/idrive/settings.hpp` (`kNearChoice`, `kFastChoice`, `kCutChoice`, the delay), pages 93, 79, 90, 91, 92 in `NbtAndroidAuto.xml`, texts 306 to 310 |
+| The rows and their files | `src/idrive/settings.hpp` (`kNearChoice`, `kFastChoice`, `kCutChoice`, the delay, `kUnitsChoice`; `choiceNow` has the unit), pages 93, 79, 90, 91, 92, 95 in `NbtAndroidAuto.xml`, texts 306 to 310 and 312 |
+| The car's own unit | `onUnits` in `aa_entry_plugin.cpp`, kept as `/fs/ram3/nbt-aa-miles` |
 | The same rows on the web page | `src/remote/menu.hpp` (`hidden`) |
 
 The log says each change, with the distance: `[cluster] near-only: guidance shown (2380 m)`, `the cluster left to the car`,
@@ -93,14 +97,15 @@ The log says each change, with the distance: `[cluster] near-only: guidance show
 | Distance | Yes, parked and driving | Yes |
 | Delay | Yes, parked and driving | Yes |
 | Higher speed | Driven and it seemed right, no log yet | Yes |
-| Menu, web page | Yes | Yes |
+| Menu, web page | Yes, with an earlier version of the texts | Yes |
+| Miles or kilometres | No | Yes, but not what the car sends |
 | Other M cars, cars that are none | No | The cluster gets the same messages as without the files |
 
 PC: `test_cluster_detect_host.cpp` (the logic), `test_cluster_stream_host.cpp` (every message to the cluster, with 41 quick
 changes between M1 and M2), `test_remote_host.cpp` (the menu).
 
-To try it parked: web page > Cluster > What the cluster shows > Manual, a turn, and switch the M view on (M2 by default). Type distances with the unit (`1500 m`,
-then `200 m`).
+To try it parked: web page > Cluster > What the cluster shows > Manual, a turn, and switch the M view on (M2 by default). Type
+distances with the unit (`1500 m`, then `200 m`).
 
 ## Limits
 

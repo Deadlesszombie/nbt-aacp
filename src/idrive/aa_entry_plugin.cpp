@@ -210,7 +210,7 @@ const char* const kStepFile="/fs/ram3/nbt-aa-step";
 //     Navigation (58): Show directions in cluster / HUD (no cluster-nav-off), Show speed limit (decoder.speedlimit),
 //       M View (93, a car of BMW M's only: when the directions may cover the cluster's readout, 79; at a
 //       higher speed, 90, and from which on, 91; how long after a
-//       change from the HUD to the cluster not, 92),
+//       change from the HUD to the cluster not, 92; miles or kilometres there, 95),
 //       the car's GPS (car-gps-on, see CdsSubscribe; after a reboot), Dead reckoning (61, see kDrState)
 //     System (42): Developer Options (77: Logging, 56; the web server, web-server: web-server.sh of the slot starts
 //       nbt_remote or ends it; Hide image; software decoding and 30 FPS, after a reboot; Android Auto DPI, a gauge,
@@ -881,6 +881,19 @@ bool cdsNum(const char* t,const char* key,double* v){
     *v=strtod(p+n,&e);
     return e!=p+n;
 }
+// miles or kilometres, as the driver set iDrive: {"units":{ ... "distance":2 ... }}, 1 kilometres, 2 miles (BimmerGestalt's CDS
+// list; not seen in a car yet). For the menu's M View page only (settings.hpp milesNow); without a value: kilometres
+bool onUnits(void*,const bmw::BasicString<unsigned short>& v){
+    char text[512];cdsText(v,text,sizeof(text));
+    double d=0;
+    static int last=-1;
+    const int now=cdsNum(text,"distance",&d)?(int)d:0;
+    if(now==last)return true;
+    last=now;
+    ramFile(settings::kMilesFile,now==2);
+    plog("vehicle.units: distance (1 kilometres, 2 miles, 0 not said)",now);
+    return true;
+}
 // one write in place, whole for its readers, as the speed changes all the time while driving: a new file and a rename each
 // time also gave /fs/ram3 a new time stamp, and nbt_knob reads the directory again at each (flagsNew). Never shorter than
 // before (empty lines), so nothing old stays behind the text
@@ -969,6 +982,8 @@ public:
         bmw::CdsDelegate dk={app,&onKeyPosition},dh={app,&onHmiDisplay};
         bmw::BasicString<char> vn("vehicle.VIN");
         bmw::CdsDelegate dv={app,&onVin};
+        bmw::BasicString<char> un("vehicle.units");
+        bmw::CdsDelegate du={app,&onUnits};
         bmw::BasicString<char> dm("driving.mode");
         bmw::CdsDelegate ddm={app,&onDriveMode};
         g_gpsOn=flagSet(kFlagCarGps);   // before the handlers: the first values may come at once
@@ -980,6 +995,7 @@ public:
         app->cdsAddPropertyChangedEventHandler(hd,0,dh);
         app->cdsAddPropertyChangedEventHandler(vn,0,dv);
         app->cdsAddPropertyChangedEventHandler(dm,0,ddm);
+        app->cdsAddPropertyChangedEventHandler(un,0,du);
         for(int i=0;i<kTrips;++i){
             bmw::BasicString<char> t(kTripNames[i]);
             bmw::CdsDelegate dt={app,kTripFns[i]};
@@ -992,7 +1008,7 @@ public:
         }
         registered=true;
         if(g_gpsOn)app->post(&g_gpsReport,30000);
-        plog("CDS handlers for driving.gear, sensors.PDCStatus, controls.headlights, communication.currentCallInfo, driving.keyPosition, hmi.display, vehicle.VIN and the trip computer registered",0);
+        plog("CDS handlers for driving.gear, sensors.PDCStatus, controls.headlights, communication.currentCallInfo, driving.keyPosition, hmi.display, vehicle.VIN, vehicle.units and the trip computer registered",0);
         if(g_gpsOn)plog("CDS handlers for the car's GPS registered (car-gps-on)",0);
     }
     void unsubscribe() {
@@ -1007,6 +1023,7 @@ public:
         app->cdsRemovePropertyChangedEventHandler(kp);
         app->cdsRemovePropertyChangedEventHandler(hd);
         bmw::BasicString<char> vn("vehicle.VIN");app->cdsRemovePropertyChangedEventHandler(vn);
+        bmw::BasicString<char> un("vehicle.units");app->cdsRemovePropertyChangedEventHandler(un);
         for(int i=0;i<kTrips;++i){
             bmw::BasicString<char> t(kTripNames[i]);
             app->cdsRemovePropertyChangedEventHandler(t);
@@ -1041,7 +1058,7 @@ struct PictureCell : bmw::Variant::Box {
     Box* clone() const { return new PictureCell(id); }
 };
 // the page each row with a value is on, as its menuMask bit: Connections, Display, Sound, Interaction, M View
-const unsigned kRowPage[kChoiceCount]={kPageBit,kPageBit<<1,kPageBit<<1,kPageBit<<2,kPageBit<<1,kPageBit,kPageBit<<1,kPageBit<<3,kMViewPageBit,kMViewPageBit,kMViewPageBit,kMViewPageBit};
+const unsigned kRowPage[kChoiceCount]={kPageBit,kPageBit<<1,kPageBit<<1,kPageBit<<2,kPageBit<<1,kPageBit,kPageBit<<1,kPageBit<<3,kMViewPageBit,kMViewPageBit,kMViewPageBit,kMViewPageBit,kMViewPageBit};
 class Entry : public bmw::Runnable {
 public:
     BoxSlot boxSlots[kBoxCount];
@@ -1056,6 +1073,7 @@ public:
     int shownDpi;    // the Android Auto DPI gauge's step as last set (-1: not yet)
     int shownGreyed[kGreyedCount];
     int shownMRows;   // the rows of kMCarRows: there or not
+    int shownMiles;   // the unit of the M View page: miles or not (-1: not yet)
     bmw::PluginApp* app;
     bool stopping, polling, running;
     int linesOff;            // holdLines: 1 the picture is up, 2 arriving
@@ -1086,7 +1104,7 @@ public:
         for(int i=0;i<kPageCount;++i){pageSlots[i].e=this;pageSlots[i].i=i;}
         shownOverlayRow=shownForwards=-1;
         shownUsb=shownForget=shownBt=0;manageBtUses=0;
-        shownGain=-1;shownDpi=-1;shownMRows=-1;
+        shownGain=-1;shownDpi=-1;shownMRows=shownMiles=-1;
         for(int i=0;i<kGreyedCount;++i)shownGreyed[i]=-1;
     }
     bool holdFocused() const { return focusMask!=0; }
@@ -1137,8 +1155,13 @@ public:
         }
         const unsigned lt=g_phoneKind==2?kTxtListenCarPlay:g_phoneKind==1?kTxtListenAndroid:kTxtListenAny;
         if(lt!=shownListenText){bmw::TextID tl(lt);app->updateModel(kListenTextModel,tl);shownListenText=lt;}
+        const int mi=settings::milesNow()?1:0;
+        if(mi!=shownMiles){   // another unit: the same rows with other texts
+            for(int c=settings::kNearChoice;c<=settings::kCutChoice;++c)shownChoice[c]=shownRow[c]=-1;
+            shownMiles=mi;
+        }
         for(int c=0;c<kChoiceCount;++c){
-            const Choice& ch=kChoices[c];
+            const Choice ch=settings::choiceNow(c);
             const int v=choiceGet(ch);
             if(v!=shownRow[c]){rowTable(ch.name,ch.shown[v],ch.base+1);shownRow[c]=v;}
             if(v==shownChoice[c])continue;
@@ -1551,7 +1574,7 @@ public:
     static bool choiceListAction(void* self,const bmw::Parcel& p) {
         RowSlot* slot=static_cast<RowSlot*>(self);
         Entry* e=slot->e;
-        const Choice& ch=kChoices[slot->c];
+        const Choice ch=settings::choiceNow(slot->c);
         const long long tm=now_ms();
         int row;
         if(tm-e->lastBoxMs<300){plog("selection ignored: pressed just before",(int)settings::choiceListAction(ch));return true;}
@@ -1566,7 +1589,7 @@ public:
     static bool choiceRowAction(void* self,const bmw::Parcel&) {
         RowSlot* slot=static_cast<RowSlot*>(self);
         Entry* e=slot->e;
-        const Choice& ch=kChoices[slot->c];
+        const Choice ch=settings::choiceNow(slot->c);
         const long long tm=now_ms();
         if(tm-e->lastBoxMs<300){plog("row ignored: pushed just before",(int)ch.base);return true;}
         e->lastBoxMs=tm;

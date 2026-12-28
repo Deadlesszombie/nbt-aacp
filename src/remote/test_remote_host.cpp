@@ -754,6 +754,22 @@ static void testMenu() {
     update::put(byHand, "", 0644);
     check("M View: there by hand, m-car over m-car-off", !M::hidden());
     unlink(byHand.c_str()); unlink(not1.c_str());
+    // "Units": as iDrive says (the plugin's file), kilometres without it, or by hand; the same rows, round in either
+    const string miles = at + settings::kMilesFile;
+    struct U { static bool row(const char* id, const char* name, const char* value) { return menu::json('a').find(string("\"") + id + "\":{\"opens\":" + (string(id) == "4180" ? "79" : "91") + ",\"rows\":[[\"" + name + "\",\"" + value + "\"]]}") != string::npos; } };
+    menu::act(4189, 6, false, 'a');
+    check("units: kilometres when the car does not say", theFile(pkg + "/cluster-near-only") == "500\n" && U::row("4180", "Show directions", "500 m") && U::row("4210", "Higher speed from", "100 km/h"));
+    check("units: 100 km/h is written, as no file is 97", menu::act(4219, 4, false, 'a') == menu::kDone && theFile(pkg + "/cluster-near-speed") == "100\n");
+    update::put(miles, "", 0644);
+    check("units: miles as iDrive says, the nearest of them", U::row("4180", "Show directions", "0.2 mi") && U::row("4210", "Higher speed from", "60 mph"));
+    check("units: kilometres by hand", menu::act(4249, 2, false, 'a') == menu::kDone && theFile(pkg + "/cluster-near-units") == "km\n" && U::row("4180", "Show directions", "500 m"));
+    unlink(miles.c_str());
+    check("units: miles by hand", menu::act(4249, 1, false, 'a') == menu::kDone && theFile(pkg + "/cluster-near-units") == "mi\n" && U::row("4210", "Higher speed from", "60 mph") && menu::act(4249, 3, false, 'a') == menu::kUnknown);
+    check("units: each value of the M View page fits its box, and as many in miles", sizeof(settings::kNearValues) == sizeof(settings::kNearMiValues) && sizeof(settings::kCutValues) == sizeof(settings::kCutMiValues));
+    for (int c = settings::kNearChoice; c <= settings::kUnitsChoice; ++c)
+        for (int i = 0; i < settings::kChoices[c].n; ++i)
+            if (strlen(settings::kChoices[c].shown[i]) > 10 || strlen(settings::choiceNow(c).shown[i]) > 10 || strlen(settings::kChoices[c].name) > 18) check(settings::kChoices[c].name, false);
+    menu::act(4189, 0, false, 'a'); menu::act(4219, 4, false, 'a');
     // "Show directions": metres in cluster-near-only, none for Always; metres written by hand show as the nearest
     check("show directions", j.find("\"4180\":{\"opens\":79,\"rows\":[[\"Show directions\",\"Always\"]]}") != string::npos &&
                              menu::act(4189, 2, false, 'a') == menu::kDone && theFile(pkg + "/cluster-near-only") == "2414\n" && chosen(menu::json('a'), 4187, 2) &&
@@ -775,19 +791,20 @@ static void testMenu() {
     update::put(pkg + "/cluster-near-fast", "", 0644);
     check("at higher speed: an empty file counts for nothing", chosen(menu::json('a'), 4207, 0));
     check("at higher speed: Same", menu::act(4209, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/cluster-near-fast") && menu::act(4209, 10, false, 'a') == menu::kUnknown);
-    // "Higher speed starts at": km/h in cluster-near-speed, none for 60 mph
-    check("higher speed starts at", j.find("\"4210\":{\"opens\":91,\"rows\":[[\"Higher speed starts at\",\"60 mph/97 km/h\"]]}") != string::npos &&
+    // "Higher speed from": km/h in cluster-near-speed, none for 60 mph
+    check("higher speed from", menu::json('a').find("\"4210\":{\"opens\":91,\"rows\":[[\"Higher speed from\",\"60 mph\"]]}") != string::npos &&
                                     menu::act(4219, 2, false, 'a') == menu::kDone && theFile(pkg + "/cluster-near-speed") == "80\n" && chosen(menu::json('a'), 4217, 2) &&
                                     menu::act(4219, 4, false, 'a') == menu::kDone && !Has::f(pkg + "/cluster-near-speed") && menu::act(4219, 8, false, 'a') == menu::kUnknown);
     update::put(pkg + "/cluster-near-speed", "110\n", 0644);
-    check("higher speed starts at: km/h by hand", chosen(menu::json('a'), 4217, 6));
+    check("higher speed from: km/h by hand", chosen(menu::json('a'), 4217, 6));
     update::put(pkg + "/cluster-near-speed", "fast\n", 0644);
-    check("higher speed starts at: no number is 60 mph", chosen(menu::json('a'), 4217, 4));
+    check("higher speed from: no number is 60 mph", chosen(menu::json('a'), 4217, 4));
     menu::act(4219, 4, false, 'a');
-    // "Keep readout after switching": seconds in cluster-m-delay, none for Off
-    check("keep readout after switching", j.find("\"4220\":{\"opens\":92,\"rows\":[[\"Keep readout after switching\",\"Off\"]]}") != string::npos &&
+    // "Delay after switch": seconds in cluster-m-delay, none for Off
+    check("delay after switch", j.find("\"4220\":{\"opens\":92,\"rows\":[[\"Delay after switch\",\"Off\"]]}") != string::npos &&
                                           menu::act(4229, 2, false, 'a') == menu::kDone && theFile(pkg + "/cluster-m-delay") == "5\n" && chosen(menu::json('a'), 4227, 2) &&
                                           menu::act(4229, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/cluster-m-delay") && menu::act(4229, 5, false, 'a') == menu::kUnknown);
+    check("units: Automatic", menu::act(4249, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/cluster-near-units"));
     // "Forward buttons": a list, a row's push switches its tick
     check("forward buttons", j.find("\"4170\":{\"action\":4172,\"rows\":[[0,\"MEDIA button\",\"Opens current music app\"],") != string::npos &&
                              menu::act(4172, 3, false, 'a') == menu::kDone && Has::f(pkg + "/push-long-home") && menu::act(4172, 0, false, 'a') == menu::kDone && Has::f(pkg + "/media-to-phone") &&
