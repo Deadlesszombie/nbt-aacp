@@ -50,6 +50,7 @@ A small box in the top right corner shows the oil temperature with a bar, and go
 
 ## What it is based on
 - The main build's [pre-release 199](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.29.199-6cc5944b).
+- It already has the HUD and cluster arrow fixes by [logisk](https://github.com/logisk) and [ghreyy59](https://github.com/ghreyy59) from [#396](https://github.com/valinet/nbt-aacp/pull/396). My part in those was the trace and the car tests in [discussion 268](https://github.com/valinet/nbt-aacp/discussions/268).
 - [Every change compared with pre-release 199](https://github.com/Deadlesszombie/nbt-aacp/compare/6cc5944b044577652a05a47e9c30e4c977719ed2...test-build)
 
 Lanes, M View and the oil box don't depend on each other. The plan is to offer the lanes to the main build first, then M View, each as its own pull request. The oil box may follow once the value is proven.
