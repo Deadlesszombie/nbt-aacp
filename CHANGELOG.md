@@ -246,6 +246,10 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 
 ### Under the hood
 
+- **BMW's own map sleeps while CarPlay or Android Auto covers the screen.** It went on loading out of sight, and on 2014
+  software drew the whole time too if you hadn't opened it since the start. It wakes when you open it, which can take a
+  moment as it loads again (found by zikson and BainHAMMER, #408): host. In BainHAMMER's F34 the same message, sent by
+  hand, took BMW's map viewer from 26% of a CPU thread down to 5%.
 - **The speed sign reader calms down again.** One misread sign with nothing after it kept it looking every 150 ms instead of every
   500 ms (#408): host.
 - **CarPlay's music costs less CPU.** While only music plays it is copied to the amplifier as it came instead of going through the
