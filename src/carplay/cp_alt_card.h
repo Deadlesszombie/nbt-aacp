@@ -815,7 +815,7 @@ static void ac_street(const struct ac_line* d, int strong, struct ac_result* r)
             most = votes[yy] + votes[yy - 1] + 1;  /* ("Žąsų g.") */
             base = yy;
         }
-    int glyph[64], ng = 0, over[64] = {0}, under[64] = {0}, unknown = 0, started = 0, len = 0, prev_x1 = -1;
+    int glyph[64], ng = 0, over[64] = {0}, under[64] = {0}, unknown = 0, cyrillic = 0, started = 0, len = 0, prev_x1 = -1;
     const char* lab[64];
     char out[128];
     out[0] = 0;
@@ -856,6 +856,13 @@ static void ac_street(const struct ac_line* d, int strong, struct ac_result* r)
                 mark = m;
             } else
                 ac.margin = margin;
+        }
+        if (diff >= 10) {   /* nearer to a Cyrillic letter than to any Latin one (no Latin letter was, in 7 fonts) */
+            const int margin = ac.margin;
+            int diff2;
+            ac_match1(ACT_CYRILLIC, ord[i], 1, &diff2);
+            cyrillic |= diff2 <= AC_LOOSE && diff2 + 4 <= diff;
+            ac.margin = margin;
         }
         if (t < 0 || (diff > AC_MATCH && !(ac_tpl[t].src && diff <= AC_LOOSE && ac.margin >= 15))) {
             if (!started)
@@ -934,8 +941,9 @@ static void ac_street(const struct ac_line* d, int strong, struct ac_result* r)
         if (!out[i])
             break;
     }
-    /* beside a Cyrillic unit a small letter is one that only looks Latin ("Cacaa" for "Садова"): no street then */
-    if (letters && unknown * 4 <= letters && !(d->cyrillic && strpbrk(out, "abcdefghijklmnopqrstuvwxyz")))
+    /* a Cyrillic street reads as the Latin letters it looks like ("Cacaa" for "Садова", discussion 488): no street then,
+     * nor with a small letter beside a Cyrillic unit */
+    if (letters && unknown * 4 <= letters && !cyrillic && !(d->cyrillic && strpbrk(out, "abcdefghijklmnopqrstuvwxyz")))
         strcpy(r->road, out);
 }
 
