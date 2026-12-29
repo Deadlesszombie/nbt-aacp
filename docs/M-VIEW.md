@@ -30,6 +30,8 @@ with the M view on in both, both act as the second and third row, and with it on
 - **By speed.** The same distance is gone much sooner on a highway, so there can be a second one from a chosen speed on.
 - **A turn that was shown stays shown.** Braking for an exit brings the speed below the limit, and the shorter distance would
   hide the directions right before it. They stay until that turn is behind.
+- **They come by themselves.** The distance is looked at ten times a second and the speed once, so nothing needs to be pressed when
+  the turn gets near. Slowing down before they came means that the shorter distance counts.
 - **The delay never hides a close turn.** Within 300 m the directions come at once.
 
 ## Settings
@@ -67,14 +69,16 @@ A head unit out of another car can be told by hand, with an empty file in the fo
 All of it is in `nbt_cluster`, once per pass of its main loop (100 ms), and only on a 6WA without the colour layout.
 
 1. **Where the directions are.** The cluster's state word, `82/00 C01`: `5C78` on the HUD, `5C7C` in the cluster with the HUD on.
-   Only with `5C7C` anything is held back. The size in `52/00 CFF` counts as well, whichever came last (discussion 268). A new
-   place counts once it has stood still for 0.3 s, so pressing M1, M2, M1 within a second ends in one change.
+   Only with `5C7C` anything is held back. The size in `52/00 CFF` counts as well, whichever came last (discussion 268).
+   `5C7C` counts at once (the next pass, at most 0.1 s), so the directions don't stand in the cluster first. Back on the HUD counts
+   once it has stood still for 0.3 s, so pressing M1, M2, M1 within a second ends in one picture.
 2. **How fast.** `driving.speedActual`, once a second, from `/fs/ram3/nbt-aa-trip`, which the plug-in writes for the trip box.
    The higher speed ends 8 km/h (5 mph) below where it starts. While the speed is unknown, the last answer stays.
+   This file and the settings (every 2 s) are only read while a route runs.
 3. **How near.** `nearturn::Near`: near from the chosen distance on, and 50 m more to leave. The limit may grow for a turn that
    is shown, but not shrink. When the distance jumps up by more than 150 m, that is the next turn and it is judged anew.
-4. **Holding back.** Area 0x01, the guidance's, is switched off, and once more 700 ms later, as the cluster may open it itself
-   when the directions move there. Hiding only the street, the distance or the unit does not bring the readout back.
+4. **Holding back.** Area 0x01, the guidance's, is switched off first, then the fields are emptied. It is switched off again during
+   the first 0.3 s and once more after 0.7 s, as the cluster may open it itself when the directions move there. Hiding only the street, the distance or the unit does not bring the readout back.
 5. **"Route guidance active" (`52/00 276`) stays on meanwhile.** Off, it would also close iDrive's own guidance, and the cluster
    would have no reason to say where the directions are. The end of the route ends it as before.
 

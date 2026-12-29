@@ -217,6 +217,8 @@ int main() {
         check("braking for that turn keeps it", b.update(1800, 1127) && b.update(1300, 1127) && b.update(40, 1127));
         check("the next turn is judged by the slow distance", !b.update(1500, 1127) && b.update(1100, 1127));
         check("speeding up takes the far distance", !Near().update(2000, 1127) && b.update(2000, 2414));
+        Near d;   // slowing down before the turn is near: the slow distance, and it comes by itself
+        check("slower before it came: from the slow distance on, by itself", !d.update(2600, 2414) && !d.update(2000, 1127) && !d.update(1200, 1127) && d.update(1127, 1127) && d.update(900, 1127));
         Near c;
         c.update(2000, 2414);
         c.judgeAnew();

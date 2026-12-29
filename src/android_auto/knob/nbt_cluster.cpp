@@ -2334,13 +2334,14 @@ int main(int argc, char** argv) {
         bool want = !bmw && fresh && (n.status == 1 || n.status == 3) && (demo || liveDemo || aaRunning()) &&
                     access(kNavOff, F_OK) != 0;
         // cluster-near-only: while the guidance shows in an M car's cluster and the turn is far, the area is left to the car.
-        // The driver may go M1, M2, M1 within a second: acted on once the place (state word and size) has stood still for as
-        // long as the redraw below waits, so that several presses end in one change and one picture
+        // Into the cluster it counts at once: held back 0.3 s later, the directions stood there for half a second after M2 (F82,
+        // car 2026-12-29). Out of it once the place (state word and size) has stood still for as long as the redraw below
+        // waits: the driver may go M1, M2, M1 within a second, and that ends in one picture. The files are read on a route only
         const bool routed = want;
         if (g_6wa && !colourHud) {
-            static int slow = -1, quick = -1, from = 0, delay = 0, settled = -1, raw = -2, rawW = 0; static bool inCluster = false, bySpeed = false, fast = false;
+            static int slow = -1, quick = -1, from = 0, delay = 0, raw = -2, rawW = 0; static bool inCluster = false, onHud = false, bySpeed = false, fast = false;
             static nearturn::Near turn; static long long nextRead = 0, nextSpeed = 0, rawAt = 0, delayTill = 0;
-            if (t >= nextRead) {
+            if (want && t >= nextRead) {
                 nextRead = t + 2000;
                 const int slow0 = slow, quick0 = quick; const bool by0 = bySpeed, m = m_car("") != 0;
                 slow = m ? readNearOnly() : -1;
@@ -2350,7 +2351,7 @@ int main(int argc, char** argv) {
                 if (!bySpeed) fast = false;
                 if (slow != slow0 || quick != quick0 || bySpeed != by0) turn.judgeAnew();
             }
-            if (bySpeed && t >= nextSpeed) {
+            if (want && bySpeed && t >= nextSpeed) {
                 nextSpeed = t + 1000;
                 const bool now = nearturn::isFast(fast, carSpeed(), from);
                 if (now != fast) printf("%9.3f [cluster] near-only: %s %d km/h\n", t / 1000.0, now ? "from" : "below", now ? from : from - 8);
@@ -2361,12 +2362,13 @@ int main(int argc, char** argv) {
             if (now != raw || w != rawW) {
                 rawAt = raw < 0 ? 0 : t;   // the first word: at once
                 raw = now; rawW = w;
+                if (raw > 0 && cdetect::onHud(raw, 0, 0)) onHud = true;
+                else if (cdetect::besideHud(raw)) {
+                    if (onHud) delayTill = t + delay * 1000LL;   // the driver's press
+                    onHud = false; inCluster = true;
+                }
             }
-            if (!rawAt || t - rawAt >= 300) {
-                inCluster = cdetect::besideHud(raw);
-                if (inCluster && settled > 0 && cdetect::onHud(settled, 0, 0)) delayTill = t + delay * 1000LL;
-                settled = raw;
-            }
+            if (!rawAt || t - rawAt >= 300) inCluster = cdetect::besideHud(raw);
             const bool near = turn.update(want ? n.dist : -1, limit);
             const bool wait = nearturn::delayed(t, delayTill, n.dist);
             if (!wait) delayTill = 0;   // a turn came near: over for this change
@@ -2911,8 +2913,9 @@ int main(int argc, char** argv) {
                 else printf("%9.3f [cluster] hide: nav.state %ld s old, status %d, from the %s%s\n", nowMs() / 1000.0,
                             (long)time(0) - n.mtime, n.status, n.screen ? "screen" : "phone", demo || aaRunning() ? "" : ", no session");
                 if (g_6wa) {
+                    if (held) visible(layout.area, false);   // first, so the readout is there before the fields are emptied
                     hide6wa(layout);
-                    visible(layout.area, false);
+                    if (!held) visible(layout.area, false);
                     if (g_guidanceSent && !held) guidanceOver();
                 } else {   // as BMW's controller (0x8509544): the TopFrame off first, then the fields emptied
                     visible(kArea, false); clearInst(kDraw); text(kStreet, ""); text(kDist, ""); text(kUnit, "");
@@ -2924,13 +2927,15 @@ int main(int argc, char** argv) {
             } else { printf("[cluster] handing the cluster to the iDrive navigation\n"); g_guidanceSent = false; }
             shown = false;
         }
-        // near-only holds the area back: the signal on (also for a route that starts so), the area off, once more 700 ms
-        // later as the cluster may open it itself when the guidance moves there. The route's end then ends the signal
+        // near-only holds the area back: the signal on (also for a route that starts so), the area off, again at each pass of
+        // the first 0.3 s and once more after 0.7 s, as the cluster may open it itself when the guidance moves there. The
+        // route's end then ends the signal
         if (held) {
-            if (heldAt && (!heldOn || t - heldAt >= 700)) {
+            const long long since = t - heldAt;
+            if (heldAt && (!heldOn || since <= 300 || since >= 700)) {
                 if (!heldOn && !g_guidanceSent && guidanceWanted(true)) guidanceActive(true);
                 visible(layout.area, false);
-                if (heldOn) heldAt = 0;
+                if (since >= 700) heldAt = 0;
                 heldOn = true;
             }
         } else if (heldOn) {
