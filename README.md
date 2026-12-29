@@ -36,7 +36,7 @@ Everything about it: [docs/M-VIEW.md](docs/M-VIEW.md), in its own branch [m-view
 Code: [near_turn.hpp](src/android_auto/knob/near_turn.hpp) has the distance and speed logic with no car code in it, [nbt_cluster.cpp](src/android_auto/knob/nbt_cluster.cpp) uses it, and [m_car.h](src/idrive/m_car.h) has the VIN check. All values are in [docs/SETTINGS.md](docs/SETTINGS.md#m-view).
 
 ### Delay after switching to M View
-I switch to M2 to overtake, and that is when I want the readout. So it stays for a few seconds before directions may cover it. Within 300 m of a turn the directions come at once.
+I switch to M2 to overtake, and that is when I want the readout. The directions stood there for about half a second first. That is fixed, but not tested in the car yet. So it stays for a few seconds before directions may cover it. Within 300 m of a turn the directions come at once.
 
 ### Lanes in the cluster while the HUD is on
 With the HUD on and the directions in the cluster, the picture goes into the areas `0x05` / `0x06`, which show about 145 x 120. The lane row sits at y 128 to 160, so it was cut off completely.
@@ -49,10 +49,9 @@ A small box in the top right corner shows the oil temperature with a bar, and go
 **Don't rely on it yet.** In my car, the oil and coolant values were the same both times I compared them, cold and warm, so the number may really be the coolant, which warms up faster than the oil.
 
 ## What it is based on
-- The main build's [pre-release 182](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.28.182-94fa753f).
-- logisk's fix for the short black flash at the steering wheel's phone button, from the branch [test/phone-button](https://github.com/valinet/nbt-aacp/tree/test/phone-button). It is not in the main build yet.
-- Pre-release 182 already has the HUD and cluster arrow fixes by [logisk](https://github.com/logisk) and [ghreyy59](https://github.com/ghreyy59) from [#396](https://github.com/valinet/nbt-aacp/pull/396). My part in those was the trace and the car tests in [discussion 268](https://github.com/valinet/nbt-aacp/discussions/268).
-- [Every change compared with pre-release 182](https://github.com/Deadlesszombie/nbt-aacp/compare/94fa753fb641a0846e2769e1172589866f1871da...test-build)
+- The main build's [pre-release 199](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.29.199-6cc5944b).
+- It already has the HUD and cluster arrow fixes by [logisk](https://github.com/logisk) and [ghreyy59](https://github.com/ghreyy59) from [#396](https://github.com/valinet/nbt-aacp/pull/396). My part in those was the trace and the car tests in [discussion 268](https://github.com/valinet/nbt-aacp/discussions/268).
+- [Every change compared with pre-release 199](https://github.com/Deadlesszombie/nbt-aacp/compare/6cc5944b044577652a05a47e9c30e4c977719ed2...test-build)
 
 Lanes, M View and the oil box don't depend on each other. The plan is to offer the lanes to the main build first, then M View, each as its own pull request. The oil box may follow once the value is proven.
 
