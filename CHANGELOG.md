@@ -15,7 +15,8 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   focus, a push on another song plays it, on the one playing it plays or pauses, two quick ones start it over. Up to 500 songs of
   the iPhone's queue; an app without a queue, and Android Auto, keep next / previous. iDrive's own list no longer opens over
   ours. In Apple's Music the phone's repeat sign may flicker once at the first song of a new playlist, see
-  `docs/CLUSTER-LISTS.md` (S1rWellingt0n, #313): car (F32 with a 6WA, parked).
+  `docs/CLUSTER-LISTS.md` (S1rWellingt0n, #313): car (F32 with a 6WA, parked; F10 with a 6WB and
+  head-up display, mcskillet7797, discussion 363).
 - **The roller works again after a phone call.** On cars whose list of sound sources always holds a few extra ones, the first
   call never counted as over, and the roller stayed with iDrive until a restart (samcastello-png, 480): car.
 - **A quick turn of the roller moves as many rows as you turned.** Anything faster than one step at a time was thrown away
@@ -206,8 +207,7 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   its layout rules and never got the ones for our page, so the title was cut off after "CarPla" and a grey box stood under it.
   iDrive now reads them again (found by simex31, #408): host (the same picture came up in the emulator, and is gone).
 - **Pushing the controller to the left on that page no longer opens an empty page.** iDrive had filed our page under a main menu
-  that only car-sharing cars have. iDrive's real main menu is on its left now, with our page next to it on the right, and our
-  text stays there (ghreyy59's F10): emulator.
+  that only car-sharing cars have. iDrive's real main menu is on its left now (ghreyy59's F10): emulator.
 - **OPTION on our page has only our Settings under iDrive's own entries again.** From 199 to 204 the Multimedia list's (Random,
   Bluetooth) came along, because our page had been put under that list (found by cosminr86, #464): emulator.
 - **One small volume bar at the top, in the phone's own style.** With Android Auto it is after Material 3's slider, light by day and
