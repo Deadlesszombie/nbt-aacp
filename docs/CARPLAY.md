@@ -47,7 +47,7 @@ The amplifier's input on `f3` (`input_multich_0`) is 16-bit, 44.1 kHz, CD qualit
   as much). Since 2026-12-28 (Android Auto: 2026-12-29), while only music plays at 0 dB (nothing fades, ducks or
   speaks), it is copied from its queue to the amplifier's buffer without the mix; Android Auto's then still goes from
   48 to 44.1 kHz for `f3`, 64 frames of the mix at a time (`hqrs_block`, the same samples as one by one in two thirds
-  of the time).
+  of the time). While nothing plays, Android Auto's mix is silence without the sums too.
 - Wireless music starts with 500 ms in the queue, also after a pause or a skip: the iPhone sends 17 packets (395 ms)
   at a time, and on 250 ms a lot that came a little late was a gap.
 - Calls keep their own path (the car's call audio).
