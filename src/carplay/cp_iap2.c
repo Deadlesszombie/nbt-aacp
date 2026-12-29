@@ -1622,7 +1622,7 @@ static struct man {
 static struct {
     unsigned seq, state, unit, cur, next, has_next, lane, lanes_on;
     int active;   /* 1 while iAP2 has written status=1 to nav.state */
-    int guided;   /* it did since the last iap2_nav_active() */
+    int guided;   /* the iPhone guided since the last iap2_nav_active() */
     long long dist, written;
     char dist_text[16];
 } g_rg;
@@ -1676,13 +1676,14 @@ static void nav_write(void)
     char buf[768];   /* at most about 500: two roads of 123 bytes, lanes, exits, exitno */
     const struct man *cur = man_at(g_rg.cur), *next = man_at(g_rg.next);
     const unsigned lane = g_rg.lane % SLOTS;
-    const int on = GUIDING, two = on && g_rg.has_next;
+    /* a route starts with its first manoeuvre: Yandex guides 4 to 8 s before it sends one (discussion 445) */
+    const int on = GUIDING && (g_rg.active || cur->id), two = on && g_rg.has_next;
+    g_rg.guided |= GUIDING;
     /* Do not clobber another source's nav.state (e.g. nbt_decoder's Waze src=screen reader) with status=0
      * when iAP2 itself was not guiding; iOS sends non-guiding 0x5201 updates while Waze runs or starts a route. */
     if (!on && !g_rg.active)
         return;
     g_rg.active = on;
-    g_rg.guided |= on;
     const int type = on ? nav_type(cur->type, cur->angle, cur->lht) : 0;
     const int ring = type == 34 || type == 32;
     const int raw = on ? cur->type : 0;
