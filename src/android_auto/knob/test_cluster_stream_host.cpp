@@ -452,7 +452,8 @@ static void injected(long iter) {
             host::put("/fs/ram3/nbt-aa-trip", name == "6wa-mview-road" ? "driving.speedActual {\"speedActual\":120}\n" : "driving.speedActual {\"speedActual\":80}\n");
         if (iter == 2) g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x5C7C, 0);
         if (iter == 100) { g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x5C78, 0); g_most.size(0x0101, 0x2, 184, 94); }
-        if (iter == 300) { g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x5C7C, 0); g_most.size(0x0101, 0x2, 226, 160); }
+        if (iter == 300) { fputs("# into the cluster\n", host::g_out); g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x5C7C, 0); g_most.size(0x0101, 0x2, 226, 160); }
+        if (iter == 301) fputs("# a pass later\n", host::g_out);
     }
     if (k != host::kMoves) return;
     if (iter == 2) g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x1C78, 0);
@@ -591,17 +592,20 @@ static Area15 area15(const std::string& path) {
 // which pairs of a 6WA the arrows went into, in their order: w the wide 0x09 / 0x0A, s the small 0x05 / 0x06, c the colour
 // layout's 0x04 / 0x05; B a 6WB's area shown; how often "guidance active" (52/00 fkt 276) went out; and BMW's bar 0x16
 // sent while the arrows went into the wide pair, and into the small one
-// shown: how often the guidance area was shown (everything drawn again); areaOff, areaLast: hidden, and its last state
-struct Pairs { std::string order; int active, asked01, barWide, barSmall, over, overBmw, shown, areaOff, areaLast; };
+// shown: how often the guidance area was shown (everything drawn again); areaOff, areaLast: hidden, and its last state;
+// offFirst: moved into the cluster, the first thing drawn in the very next pass hides the area (C0x: questions)
+struct Pairs { std::string order; int active, asked01, barWide, barSmall, over, overBmw, shown, areaOff, areaLast, offFirst; };
 static Pairs pairs(const std::string& path) {
-    Pairs r; r.active = r.asked01 = r.barWide = r.barSmall = r.over = r.overBmw = r.shown = r.areaOff = 0; r.areaLast = -1;
-    bool bmw = false;
+    Pairs r; r.active = r.asked01 = r.barWide = r.barSmall = r.over = r.overBmw = r.shown = r.areaOff = r.offFirst = 0; r.areaLast = -1;
+    bool bmw = false, entered = false;
     FILE* f = fopen(path.c_str(), "r");
     if (!f) return r;
     char* line = 0; size_t cap = 0;
     while (getline(&line, &cap, f) > 0) {
         char c = 0;
         if (!strncmp(line, "# the iDrive navigation draws", 29)) bmw = true;
+        if (line[0] == '#') entered = !strncmp(line, "# into the cluster", 18);
+        else if (entered && strstr(line, "82/00: 00") && strncmp(line, "C0", 2)) { entered = false; r.offFirst = !strncmp(line, "204 ", 4) && strstr(line, "82/00: 00 01 00"); }
         if (!strncmp(line, "276 ", 4) && strstr(line, "52/00: 01")) ++r.active;
         if (!strncmp(line, "276 ", 4) && strstr(line, "52/00: 00")) ++(bmw ? r.overBmw : r.over);
         if (!strncmp(line, "204 ", 4) && strstr(line, "82/00: 00 01 01")) { ++r.shown; if (!bmw) r.areaLast = 1; }
@@ -744,6 +748,8 @@ int main(int argc, char** argv) {
     check("near only: the area hidden and shown again more often", nearly.areaOff >= all.areaOff + 5 && nearly.shown >= all.shown + 5);
     check("near only: the route's end signalled as often as without the file", all.over > 0 && nearly.over == all.over && nearly.overBmw == all.overBmw);
     check("near only 0: the area on for the HUD alone (one picture after the move), the signal on in the cluster too", hudOnly.shown == 1 && hudOnly.active > 2);
+    check("into the cluster: the area off at once, before anything else, with the delay and far from a turn; not without the files",
+          went["6wa-mview-delay"].offFirst && hudOnly.offFirst && !all.offFirst);
     check("near only, M1 / M2 pressed 41 times: one picture for each stay on the HUD, none for the fast ones, the cluster free at last",
           pressed.shown == 11 && !pressed.areaLast && pressed.order.find('w') == std::string::npos);
     check("near only, no state word: the same stream as without the file", found["6wa-mview-nostate"].tail == found["6wa"].tail);
