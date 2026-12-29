@@ -46,6 +46,8 @@ When there are lanes, the whole picture is now drawn at 0.66 of its size, which 
 ### Oil temperature until warm
 A small box in the top right corner shows the oil temperature with a bar, and goes away once it reaches 176 °F or 80 °C, whichever unit you pick. The idea is to know when the engine is ready to be driven hard.
 
+With the same setting on, the box comes back in red when the coolant reaches 243 °F (117 °C) or the oil 302 °F (150 °C). Those limits are from BMW's manual for the N55, I found none for my S55. It's not tested in a car, it only shows over the phone's picture, and it doesn't replace the car's own warning.
+
 **Don't rely on it yet.** In my car, the oil and coolant values were the same both times I compared them, cold and warm, so the number may really be the coolant, which warms up faster than the oil.
 
 ## What it is based on
