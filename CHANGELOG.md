@@ -17,8 +17,7 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   ours. In Apple's Music the phone's repeat sign may flicker once at the first song of a new playlist, see
   `docs/CLUSTER-LISTS.md` (S1rWellingt0n, #313): car (F32 with a 6WA, parked).
 - **The roller works again after a phone call.** On cars whose list of sound sources always holds a few extra ones, the first
-  call never counted as over, and the roller stayed with iDrive until a restart (samcastello-png, 480): host, with that car's own
-  messages.
+  call never counted as over, and the roller stayed with iDrive until a restart (samcastello-png, 480): car.
 - **A quick turn of the roller moves as many rows as you turned.** Anything faster than one step at a time was thrown away
   (480, #313): host.
 - **iDrive's empty list no longer stays over ours** when it comes in the moment ours is being sent (tofandao-stack, #313): host.
@@ -118,6 +117,8 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 
 ### Phone and Wi-Fi
 
+- **No blank screen after iDrive's call page.** When the phone's screen stood still as our page came back, nothing was drawn until
+  it changed, 14 s in one call (samcastello-png's log, 480): host, with the decoder's own code.
 - **A phone you unticked for wireless, or removed from the car, no longer keeps the next one off our Wi-Fi.** It stayed on, or
   came back with the saved password, and as the Wi-Fi has room for one phone the other one was refused for as long as it did.
   The place belongs to the phone whose CarPlay or Android Auto runs now; 15 s after that, or at once when it is unticked,
