@@ -187,9 +187,10 @@ int main() {
     {   // the lane row in BMW's picture: x 31..164 for three lanes (the F82's log), to 196 at most, y to 160
         const double s = cdetect::kLaneFitScale, y = cdetect::kLaneFitY;
         check("lanes beside the HUD: the picture's top and the lane row inside its 120 lines", y + (0 - 72) * s >= 0 && y + (160 - 72) * s <= 114);
-        check("... three lanes: the arrow keeps its x", cdetect::laneFitX(164) == 86 && 86 + (164 - 86) * s <= 145);
+        check("... three lanes: the arrow keeps its x", cdetect::laneFitX(164) == 86 && 86 + (164 - 86) * s <= 154);
         const double x = cdetect::laneFitX(196);
-        check("... eight lanes: moved to the left, inside its 145", x < 86 && x + (196 - 86) * s <= 145 && x + (0 - 86) * s >= 0);
+        check("... eight lanes (x 0..196): moved a little to the left, both ends where the F82 shows them whole",
+              x < 86 && x + (196 - 86) * s <= 154 && x + (0 - 86) * s >= 21);
     }
     check("no word: by the size", cdetect::onHud(-1, 184, 94) && !cdetect::onHud(-1, 226, 160) && !cdetect::onHud(-1, 0, 0));
     // a forced 6WA asked for 0x17 again (383): until found, not for the colour layout, not when the list names a 6WA
