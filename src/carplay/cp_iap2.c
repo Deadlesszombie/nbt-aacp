@@ -1622,6 +1622,7 @@ static struct man {
 static struct {
     unsigned seq, state, unit, cur, next, has_next, lane, lanes_on;
     int active;   /* 1 while iAP2 has written status=1 to nav.state */
+    int guided;   /* it did since the last iap2_nav_active() */
     long long dist, written;
     char dist_text[16];
 } g_rg;
@@ -1681,6 +1682,7 @@ static void nav_write(void)
     if (!on && !g_rg.active)
         return;
     g_rg.active = on;
+    g_rg.guided |= on;
     const int type = on ? nav_type(cur->type, cur->angle, cur->lht) : 0;
     const int ring = type == 34 || type == 32;
     const int raw = on ? cur->type : 0;
@@ -1711,10 +1713,13 @@ static void nav_write(void)
 }
 
 /* the iPhone's own route guidance is in nav.state (status=1 written by nav_write): the AltScreen's card reader
- * (cp_alt.c) leaves nav.state to it, owner 2026-12-19 */
+ * (cp_alt.c) leaves nav.state to it, owner 2026-12-19. Also once after it was on only between two of its looks: Yandex's
+ * was for 26 ms, and its card was then taken for Waze's (discussion 445) */
 int iap2_nav_active(void)
 {
-    return g_rg.active;
+    const int on = g_rg.active | g_rg.guided;
+    g_rg.guided = 0;
+    return on;
 }
 
 static void manoeuvre(const unsigned char* p, unsigned n)
@@ -2385,7 +2390,7 @@ int iap2_run(const struct iap2_io* io, const struct iap2_carplay* cp, int mode)
     if (mode == IAP2_BLUETOOTH ? g_bluetooth == 2 : !unused) {
         flag_clear("/fs/ram3/nbt-aa-media");
         unlink(NAV_STATE);
-        g_rg.active = 0;
+        g_rg.active = g_rg.guided = 0;
         flag_clear("/fs/ram3/nbt-cp-nowplaying");
         flag_clear("/fs/ram3/nbt-cp-signal");
         flag_clear("/fs/ram3/nbt-cp-call");

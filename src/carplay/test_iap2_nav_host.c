@@ -329,6 +329,18 @@ int main(void)
         iap2_run(&io, &cp, IAP2_TUNNEL);
         expect("the session over", "road", "");
     }
+    {   /* Yandex's first route in a car (discussion 445): on for 26 ms, then off for good, between two looks of cp_alt.c */
+        static const int states[] = {3, 0, 3, 6, 1, 0, 3, 1, 0};
+        iap2_nav_active();
+        for (i = 0; i < sizeof(states) / sizeof(states[0]); ++i)
+            state(states[i]);
+        const int first = iap2_nav_active(), second = iap2_nav_active();
+        ++g_checks;
+        if (!first || second) {
+            ++g_failed;
+            printf("FAIL  guidance on and off between two looks: %d then %d, not 1 then 0\n", first, second);
+        }
+    }
     {
         static struct link l;
         static const unsigned char states[] = {0, 1, 2, 1, 0};
