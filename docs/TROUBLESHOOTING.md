@@ -169,3 +169,5 @@ No antivirus company has confirmed the false alarm so far, so here is what you c
 - **Since 2026.12.29.203** the Windows installer is a normal folder in a zip, no longer one `.exe` that unpacks itself. Bitdefender leaves it
   alone, Defender still removed it on one PC. If yours does too, tell us the name and what Protection history lists under "Affected items"
   in [discussion 391](https://github.com/valinet/nbt-aacp/discussions/391).
+- **After 2026.12.29.204** there is no `.exe` of ours in it anymore: the folder has the installer's scripts as plain text and Python as
+  python.org ships it, signed by the Python Software Foundation. No antivirus has been tried on it in the wild yet.

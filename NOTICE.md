@@ -174,7 +174,7 @@ notice and disclaimer). It is not in this repository; the build takes it from `l
 ## Installer
 
 The installer app bundles Python, Tcl/Tk and paramiko (LGPL-2.1, <https://www.paramiko.org/>) with its dependencies
-(cryptography, bcrypt, PyNaCl, cffi; Apache-2.0/BSD/MIT), packed with PyInstaller (GPL-2.0 with bootloader
+(cryptography, bcrypt, PyNaCl, cffi; Apache-2.0/BSD/MIT); the macOS app is packed with PyInstaller (GPL-2.0 with bootloader
 exception). Their licenses ship inside the packaged app; the Python version uses them as installed by `pip`.
 
 ## Not included
