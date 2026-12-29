@@ -1592,7 +1592,11 @@ void btWaitIfNeeded() {
         }
     }
     if (g_btCdReclaim || busy) return;   // wait for reclaim cycle; don't issue a plain connect while /dev/IAP1 is busy
-    if (!g_btWaitNext) g_btWaitNext = now + btstart::firstRound(g_btSessionEnded);
+    if (!g_btWaitNext) {
+        g_btWaitNext = now + btstart::firstRound(g_btSessionEnded);
+        // a give-back's connect set before nbt_carplay waited: no need to leave the car its 5 s any more (#408)
+        if (g_btEnsureAt > now + btstart::connectAfter(true)) g_btEnsureAt = now + btstart::connectAfter(true);
+    }
     if (telUp) {
         printf("[BT] a telephone connected while nbt_carplay waits for the iPhone: its audio asked for in 5 s\n");
         g_btWaitSoon = true;

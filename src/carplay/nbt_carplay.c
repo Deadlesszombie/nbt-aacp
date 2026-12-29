@@ -116,7 +116,7 @@ static void* gone_watch(void* arg)
 static void* watch(void* arg)
 {
     long long idle_since = 0;
-    int seen = 0, session = 0;
+    int seen = 0, picture = 0, session = 0;
     (void)arg;
     while (!g_stop) {
         if (g_reached_at && ms_now() - g_reached_at >= g_opt.seconds * 1000LL) {
@@ -136,13 +136,15 @@ static void* watch(void* arg)
         airplay_night_poll();
         audio_gain_poll();
         location_poll();
-        if (g_opt.wireless && g_relay_up) {   /* the session is over 5 s after all AirPlay connections ended */
+        if (g_opt.wireless && g_relay_up) {   /* over once all AirPlay connections ended: 5 s while it pairs (it closes one
+                                               * and opens the next), 0.5 s after a picture over the car's own Wi-Fi (#408) */
             if (airplay_open() || airplay_active()) {
                 seen = 1;
+                picture |= g_opt.wireless_local && screen_last_message();
                 idle_since = 0;
             } else if (seen && !idle_since)
                 idle_since = ms_now();
-            else if (seen && ms_now() - idle_since > 5000) {
+            else if (seen && ms_now() - idle_since > (picture ? 500 : 5000)) {
                 say("nbt_carplay: the AirPlay session is over");
                 g_stop = 1;
             }

@@ -123,6 +123,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   multimedia page from before for the open one, and went to the other (tofandao-stack, #313): host, against BMW's programs of 2013
   and 2014. The 2012 one does this in another place we haven't found yet. With "Always resume playback when displaying the image"
   ticked the radio also stays on now: the end of iDrive's popup counted as coming back to CarPlay, and its music took over again.
+- **Wireless CarPlay is back sooner after the iPhone ended it.** It took 21 to 29 s in our logs, and about 8 of those we only
+  waited: 5 s to see whether the iPhone opens another connection, then before our next start and before asking for its Bluetooth
+  again. The rest is the iPhone's own Bluetooth and pairing (#408): host.
 - **A phone you unticked for wireless, or removed from the car, no longer keeps the next one off our Wi-Fi.** It stayed on, or
   came back with the saved password, and as the Wi-Fi has room for one phone the other one was refused for as long as it did.
   The place belongs to the phone whose CarPlay or Android Auto runs now; 15 s after that, or at once when it is unticked,

@@ -1989,9 +1989,9 @@ int main(int argc, char** argv)
             end(&carplay);
             unlink("/fs/ram3/nbt-aa-bt-off");
             unlink("/fs/ram3/nbt-cp-bt-wait");
-            unlink(NBT_CP_SESSION);
             unlink("/fs/ram3/nbt-aa-phonecall");
-            if (!stopping && !aa_came)   /* the phone is already on its way to our Wi-Fi */
+            /* aa_came: the phone is already on its way to our Wi-Fi; an iPhone's session is over: it may come back at once */
+            if (unlink(NBT_CP_SESSION) && !stopping && !aa_came)
                 sleep(2);
             continue;
         }
