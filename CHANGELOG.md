@@ -107,6 +107,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 
 ### Phone and Wi-Fi
 
+- **How loud the music stays during a navigation prompt is a setting now.** Settings > Navigation > "Music in navigation",
+  0 to 100 % in 5 % steps, 25 % (as before) by default, greyed out while the music is muted instead. With "Audio gain"
+  above 0 dB the music still dips a little under a prompt (the limiter works on the mix): car (F10, Android Auto).
 - **A phone on the cable that isn't ticked: the screen says so,** and where to tick it, instead of "No phone connected"
   (kaiserdj, #414): car (MINI F56).
 - **The navigation voice no longer stutters with "Mute audio when announcing navigation" ticked (CarPlay).** On F3 it was written 2
