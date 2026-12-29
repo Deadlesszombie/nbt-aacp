@@ -121,7 +121,8 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   it changed, 14 s in one call (samcastello-png's log, 480): host, with the decoder's own code.
 - **MODE on the steering wheel changes the sound and stays on CarPlay or Android Auto.** iDrive still took its own radio or
   multimedia page from before for the open one, and went to the other (tofandao-stack, #313): host, against BMW's programs of 2013
-  and 2014. The 2012 one does this in another place we haven't found yet.
+  and 2014. The 2012 one does this in another place we haven't found yet. With "Always resume playback when displaying the image"
+  ticked the radio also stays on now: the end of iDrive's popup counted as coming back to CarPlay, and its music took over again.
 - **A phone you unticked for wireless, or removed from the car, no longer keeps the next one off our Wi-Fi.** It stayed on, or
   came back with the saved password, and as the Wi-Fi has room for one phone the other one was refused for as long as it did.
   The place belongs to the phone whose CarPlay or Android Auto runs now; 15 s after that, or at once when it is unticked,
