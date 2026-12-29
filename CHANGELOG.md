@@ -221,6 +221,8 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   one, so the start of a session stays in it longer (willytheazn, #183): host.
 - **Persistent logging keeps the Bluetooth log too** (`btlink.log`), with a line before each connect, so it is there after a restart
   (jacksonattwood, discussion 419): host.
+- **Android Auto's log no longer fills with "SEQUENCE JUMP" lines** when the phone picks ChaCha20. Its records carry no
+  counter to check, and the check took the encrypted bytes for one: car (F10).
 - **Save logs:** `overview.txt` lists the CPU time of every thread and how much of each of BMW's CPU budgets is used.
 
 ## 2026.12.25.154
