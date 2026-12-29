@@ -171,7 +171,7 @@ const char* const kTuiKey="/fs/ram3/nbt-aa-tuikey";
 const char* const kRekey="/fs/ram3/nbt-aa-rekey";
 const char* const kBackHeld="/fs/ram3/nbt-aa-back-held";   // nbt_knob: the long BACK that opened our page is still down
 const unsigned kHoldState=13, kFocus=1, kVisible=11;
-// The page (rules_patch.hpp, kPageHint) is one of iDrive's own pages: its title, then the status line (label 41, model 761), an empty
+// The page (rules_patch.hpp, phonePage) is one of iDrive's own pages: its title, then the status line (label 41, model 761), an empty
 // line, and in grey what OPTION and a long BACK do (848, 987).
 const unsigned kHoldStatusModel=761;
 // The session's stage (user 2026-12-07): while native_service's state is a session being set up (connecting, starting,
@@ -705,6 +705,7 @@ bool onHmiDisplay(void*,const bmw::BasicString<unsigned short>& v){
 long long g_pdcOffMs=-100000; // when it last went off over Android Auto
 long long g_aaLeftMs=-100000; // our page last lost the focus with the picture shown
 long long g_pdcOnMs=0;        // when it last came on
+long g_pdcOpenAt=0;           // the last opening of a camera display, wall clock as a file's time (menuLeftCamera)
 int g_oeMacroSavedHold=0;     // where the parking display's close goes (pdc_state.hpp, parkCloseToOurs)
 bool g_sideOnly=false;        // the camera display that is open is the side view or night vision (buttonEndsCamera)
 volatile int g_appOver=0;     // a camera display: 1 opened, 2 our page is in front after it (setActiveApp)
@@ -718,6 +719,7 @@ void pdcOn(const char* why){
         plog(why,g_pdcFromAa?1:0);
     }
     g_pdcActive=true;
+    g_pdcOpenAt=(long)time(0);
     g_sideOnly=false;
     touch(kHidden);
 }
@@ -742,6 +744,19 @@ void pdcTakenOff(const char* why="parking assistant: our page has the focus, tak
     g_pdcActive=false;g_pdcFromAa=false;g_pdcBack=false;g_pdcReturnUntil=0;
     pdcFile(2);
     plog(why,g_gear);
+}
+// MENU on a camera display (pdc_state.hpp, menuLeftCamera): over, and its close does not bring our page
+void cameraMenuPoll(bool focused){
+    if(!g_pdcActive||focused)return;
+    struct stat st;
+    char key[8]={0};
+    const int fd=open(kLeave,O_RDONLY);
+    if(fd<0)return;
+    const bool ok=fstat(fd,&st)==0&&read(fd,key,sizeof(key)-1)>0;
+    close(fd);
+    if(!ok||!menuLeftCamera(g_pdcActive,focused,key,(long)st.st_mtime,g_pdcOpenAt))return;
+    g_oeMacroSavedHold=0;
+    pdcTakenOff("camera display left with MENU: taken as over, gear");
 }
 bool onPdc(void*,const bmw::BasicString<unsigned short>& v){
     cdsLog("sensors.PDCStatus",kPdcFile,v);
@@ -1391,9 +1406,10 @@ public:
         if(off&&holdFocused())holdView("hold state: full screen, session");
         return true;
     }
-    // the page comes on the screen, its focus with it or up to 0.5 s later: its lines before the first frame
-    bool arrive() {
-        arriving=!g_seeThrough?0:access(kBackHeld,F_OK)==0?2:1;
+    // the page comes on the screen, its focus with it or up to 0.5 s later: its lines before the first frame. Without the focus
+    // after that many looks it is the page on the right of another one (the controller pushed to the left): its lines back
+    bool arrive(int looks=1) {
+        arriving=!g_seeThrough?0:access(kBackHeld,F_OK)==0?looks+1:looks;
         return holdLines(running);
     }
     // Our page on the screen without the focus: iDrive's popup over it (drive mode, Check Control), or iDrive changing
@@ -1895,7 +1911,7 @@ public:
         // car 2026-12-17: at R, how long iDrive keeps this page on the screen before its camera (the flash)
         plog(visible?"hold visible 1, level":"hold visible 0, level",(int)s->idx);
         if(e->holdFocused())return true;
-        if(visible){readStatus(&e->running);e->arrive();}
+        if(visible){readStatus(&e->running);e->arrive(6);e->keyWatch.start();}
         const bool was=access(kBehind,F_OK)==0;
         // Our own BACK brings the page back (iDrive's jump at PHONE or a redirected key taken off): the picture is still in front
         // (nbt_decoder hides it after 400 ms only) and stays there. Behind iDrive's window until the focus came, 1-6 ms later, it
@@ -1957,7 +1973,13 @@ void callScreenStep(Entry* e,long long now,bool running) {
     }
     if(focused&&!g_cs.driver)g_cs.cpShown=true;
     if(g_backKeyAtMs)return;   // a BACK of ours on its way: judge after it
-    const bool phoneRecent=g_cs.phoneMs&&now-g_cs.phoneMs<2500;
+    // PHONE's jump over CarPlay comes off at once, as without a call (g_phoneJumpFromMs), also when the press hung up: it waited
+    // until the call was over for 1 s, and iDrive's page was there for 0.9 s (mecombat's F33, discussion 268)
+    if(g_cs.phoneMs&&now-g_cs.phoneMs<2500&&!g_cs.driver&&(call?g_cs.cpShown:g_cs.originCp)&&running&&!focused&&!g_pdcActive){
+        g_cs.phoneMs=0;
+        csBack(e,now,"call screen: PHONE jump over CarPlay: BACK to CarPlay");
+        return;
+    }
     if(call){
         g_cs.noCallMs=0;
         if(g_cs.driver||!g_cs.cpShown){   // CarPlay not the call's screen: only a PHONE jump taken off again
@@ -1969,10 +1991,7 @@ void callScreenStep(Entry* e,long long now,bool running) {
         }
         if(running&&!focused&&!g_pdcActive){
             if(!g_cs.lostMs)g_cs.lostMs=now;
-            if(now-g_cs.lostMs>=300&&now-g_cs.actMs>=1500){
-                if(phoneRecent){g_cs.phoneMs=0;csBack(e,now,"call screen: PHONE jump over CarPlay: BACK to CarPlay");}
-                else{g_cs.actMs=now;touch(kShowRequest);plog("call screen: iDrive took the screen during the call: CarPlay back",0);}
-            }
+            if(now-g_cs.lostMs>=300&&now-g_cs.actMs>=1500){g_cs.actMs=now;touch(kShowRequest);plog("call screen: iDrive took the screen during the call: CarPlay back",0);}
         } else g_cs.lostMs=0;
         return;
     }
@@ -1993,11 +2012,8 @@ void callScreenStep(Entry* e,long long now,bool running) {
         if(age>=3000)g_cs.on=false;
         return;
     }
-    if(g_cs.originCp){   // CarPlay stays: iDrive's return when our 090 ended (or a PHONE jump) undone
-        if(running&&!focused&&!g_pdcActive&&now-g_cs.actMs>=1500){
-            if(phoneRecent){g_cs.phoneMs=0;csBack(e,now,"call screen: PHONE jump at the hang-up: BACK to CarPlay");}
-            else{g_cs.actMs=now;touch(kShowRequest);plog("call screen: iDrive took the screen at the call's end: CarPlay back",0);}
-        }
+    if(g_cs.originCp){   // CarPlay stays: iDrive's return when our 090 ended undone
+        if(running&&!focused&&!g_pdcActive&&now-g_cs.actMs>=1500){g_cs.actMs=now;touch(kShowRequest);plog("call screen: iDrive took the screen at the call's end: CarPlay back",0);}
         if(age>=4000){g_cs.on=false;plog(focused?"call screen: done, CarPlay in front":"call screen: done",0);}
         return;
     }
@@ -2069,6 +2085,11 @@ void TargetPoll::run() {
             plog(e->holdFocused()?"parking assistant off: iDrive brought our page back":
                  "parking assistant off: iDrive did not bring our page back within 6 s",0);
             g_pdcReturnUntil=0;
+        }
+        if(g_pdcReturnUntil&&parkReturnWithoutFocus(e->holdVisible(),e->holdFocused(),now-(g_pdcReturnUntil-6000))){
+            g_pdcReturnUntil=0;
+            touch(kShowRequest);
+            plog("parking assistant off: iDrive shows our page without the focus -> show request",0);
         }
     }
     {   // iDrive's call screens (see kCall)
@@ -2231,6 +2252,7 @@ void TargetPoll::run() {
             }
         }else sessionShowSinceMs=0;
     }
+    cameraMenuPoll(e->holdFocused());   // before a button's request, which takes kLeave away
     if(!holdForKey&&!waitPicture&&access(kShowRequest,F_OK)==0&&!showTooEarly()&&unlink(kShowRequest)==0){
         if(!strncmp(showWhy,"call",4))plog("call screen: the ring brings CarPlay to the front",0);
         // NAV (car 2026-11-18): iDrive opens its navigation ~1.3 s after the key, after the show request has already
@@ -2271,9 +2293,9 @@ void TargetPoll::run() {
 void KeyWatch::start() { if(!pending&&e&&e->app&&!e->stopping){pending=true;e->app->post(this,100);} }
 void KeyWatch::run() {
     pending=false;
-    if(!e||e->stopping||!e->app||!e->holdFocused())return;
+    if(!e||e->stopping||!e->app||(!e->holdFocused()&&!e->arriving))return;
     oeProcessLeaveBack(e);
-    if(unlink(kTuiKey)==0&&e->fullScreen()){   // a normal page: iDrive had the key itself
+    if(e->holdFocused()&&unlink(kTuiKey)==0&&e->fullScreen()){   // a normal page: iDrive had the key itself
         static bmw::Parcel* off=new bmw::Parcel(false);
         e->app->setProperty(kHoldState,kTuiFullscreenProperty,*off);
         touch(kRekey);
@@ -3183,6 +3205,35 @@ static void oeApplyRowLabelLocked(int kind){
     sigaction(SIGSEGV,&old,NULL);
 }
 
+// The page on the left of ours (its parent) is the Multimedia list, where our row is. iDrive had put it under the main menu
+// that only car-sharing cars have (our applicationType): an empty page in every other car (owner's F10, 2026-12-28).
+static void oeSetParentLocked(){
+    // the state manager's page of a StateId: the same code in the HmiMain3D of 2013 and 2014, at another slot (54, 56)
+    static const unsigned char kPageOf[17]={0x55,0x89,0xe5,0x56,0x53,0x8b,0x5d,0x0c,0x8b,0x45,0x08,0x8b,0x88,0xb4,0x01,0,0};
+    if(g_oeSelStateId<=0)return;
+    struct sigaction sa,old; memset(&sa,0,sizeof sa); sa.sa_handler=oeSegvGuard; sigaction(SIGSEGV,&sa,&old);
+    if(sigsetjmp(g_oeJump,1)==0){
+        const unsigned long ctx=g_oeSvcObj+(unsigned long)g_oeSvcCtxOff;
+        const unsigned long sm=((unsigned long(*)(unsigned long,int))(*(unsigned int*)(*(unsigned int*)ctx+16)))(ctx,10);
+        const unsigned int* const smVt=(const unsigned int*)*(unsigned int*)sm;
+        int slot=54;
+        while(slot<=56&&memcmp((const void*)smVt[slot],kPageOf,sizeof kPageOf)!=0)++slot;
+        const unsigned long page=slot<=56?((unsigned long(*)(unsigned long,unsigned long))smVt[slot])(sm,g_oeHoldHmiId):0;
+        const unsigned int* const vt=page?(const unsigned int*)*(unsigned int*)page:NULL;
+        const bool ours=vt&&strcmp((const char*)*(unsigned int*)(vt[-1]+4),"13CRhmiActivity")==0;
+        if(ours){
+            // vt[45]: its list of {next, -, StateId, parent}; vt[46]: the parent when none of a longer list is open
+            for(unsigned int* p=*((unsigned int**(*)(unsigned long))vt[45])(page);p;p=(unsigned int*)p[0])
+                if(p[2]==g_oeHoldHmiId)p[3]=(unsigned int)g_oeSelStateId;
+            ((void(*)(unsigned long,unsigned long,int))vt[46])(page,g_oeHoldHmiId,g_oeSelStateId);
+        }
+        plog(ours?"oe register: on the left of our page the Multimedia list [StateId]":"oe register: our page not found",g_oeSelStateId);
+    } else {
+        plog("oe register: fault while setting the page on the left of ours",0);
+    }
+    sigaction(SIGSEGV,&old,NULL);
+}
+
 // Deferred registration + row label update (runs once integration has assigned our hold state's global HmiId).
 static void oeEnsureDeferredLocked(){
     if(!g_oeHooked)return;
@@ -3195,6 +3246,7 @@ static void oeEnsureDeferredLocked(){
         char msg[160];
         snprintf(msg,sizeof msg,"oe register: addMainTableState(cmd=%d, HmiId=%lu) + row visible",g_oeCmdId,g_oeHoldHmiId);
         plog(msg,0);
+        oeSetParentLocked();
     }
     const int kind=(g_phoneKind==1||g_phoneKind==2)?g_phoneKind:0;
     const int useKind=g_oeTitleHandles[kind]?kind:0;
@@ -3354,6 +3406,7 @@ static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
         // so the camera's picture never starts under ours (pdc_state.hpp, docs/DECODER.md "Reverse and the head unit
         // reset"); PDCStatus 1 from the car follows and changes nothing more. The side view and night vision over our
         // page count the same (pdc_state.hpp); no PDCStatus ends those: the close below or our page's focus does
+        const bool rearUnder=rearUnderNext(isPark,g_pdcActive,g_sideOnly,g_oeMacroSavedHold!=0,inMacro,entry.holdFocused());
         if(cameraDisplayOpening(macroApp,open,g_oeMacroApps,g_oeMacroSavedHold!=0)){
             const bool sideOnly=!isPark&&(!g_pdcActive||g_sideOnly);
             if(!g_pdcActive)pdcFile(1);
@@ -3364,6 +3417,7 @@ static void oeHookActivateMacroApplication(void* self,int macroApp,bool open){
         const bool overOurs=!isPark&&g_oeMacroSavedHold&&g_pageEvent&&g_lumObj;
         if(!inMacro)g_appBefore=curApp;
         if(g_pageEvent&&g_lumObj){g_appThread=pthread_self();g_appMs=now_ms();g_appOver=1;}
+        if(rearUnder&&g_pageEvent&&g_lumObj)setActiveApp(g_oeMacroApps[0]);
         if(g_oeOrigActivateMacroApp)
             ((void(*)(void*,int,bool))g_oeOrigActivateMacroApp)(self,macroApp,open);
         if(overOurs)setActiveApp(macroApp);
@@ -4169,6 +4223,28 @@ static bool lockHook(unsigned long self,unsigned long app){
     }
     return ((bool(*)(unsigned long,unsigned long))g_lockOrig)(self,app);
 }
+// iDrive reads its rules file once, when it builds the first page of any app. With another plug-in before ours that was the
+// car's own file, without our page's rule (rulesLink). BMW's CRuleMaster reads again when the byte at 20 is 0 and keeps what it
+// has. On 2012 software it reads as it is made and has no such byte: not found, left alone.
+static void rulesAgain(const OeMap* maps,int n){
+    static const unsigned char kGet[]={0x55,0x89,0xe5,0x53,0x83,0xec,0x04,0x83,0x3d};   // the function that makes it on first use
+    for(int m=0;m<n;++m){
+        const unsigned char* p=(const unsigned char*)(unsigned long)maps[m].start,*e=(const unsigned char*)(unsigned long)maps[m].end;
+        if(!maps[m].x||maps[m].start>=0x10000000ULL)continue;
+        for(;(p=oeFindBytes(p,e-24,kGet,sizeof kGet))!=0;++p){
+            if(p[13]||p[14]!=0x75||memcmp(p+16,"\x83\xec\x0c\x6a\x18\xe8",6))continue;
+            const unsigned long at=*(const unsigned int*)(p+9),obj=oeInMaps(maps,n,at,0)?*(unsigned int*)at:0;
+            const unsigned long vt=oeInMaps(maps,n,obj,0)?*(unsigned int*)obj:0,ti=oeInRodata(maps,n,vt-4)?*(unsigned int*)(vt-4):0;
+            const unsigned long name=oeInRodata(maps,n,ti)?*(unsigned int*)(ti+4):0;
+            if(!oeInRodata(maps,n,name)||strcmp((const char*)name,"11CRuleMaster"))continue;
+            volatile unsigned char* const read=(volatile unsigned char*)(obj+20);
+            for(int i=0;i<50&&!*read;++i)usleep(20000);   // reading right now: until it is through
+            *read=0;
+            plog("rules: another app came first, iDrive reads them again",0);
+            return;
+        }
+    }
+}
 static bool speedLockTry(){   // false: a memory fault
     const long long t0=now_ms();
     OeMap* maps=(OeMap*)malloc(1024*sizeof *maps);
@@ -4198,6 +4274,7 @@ static bool speedLockTry(){   // false: a memory fault
             g_lockVtNew[2+slot]=(unsigned long)&lockHook;
             *(volatile unsigned int*)g_lockObj=(unsigned int)(unsigned long)&g_lockVtNew[2];
         }
+        rulesAgain(maps,n);
         char msg[160];
         snprintf(msg,sizeof msg,"speed lock: vtable 0x%lx, slot %d, object 0x%lx -> %s (%lld ms)",vt,slot,g_lockObj,
                  g_lockObj?"our app is let through":"left alone",now_ms()-t0);
@@ -4406,7 +4483,7 @@ void rulesLink() {
     rulespatch::Buf out;rulespatch::bufInit(out);
     const rulespatch::Result r=rulespatch::patch(in,n,views,vn,unblocked,out,&made);
     free(in);free(views);
-    // made: 1 the ticked row's rule, 2 the two-line row's, 4 our page see-through
+    // made: 1 the ticked row's rule, 2 the two-line row's, 4 our page see-through, 8 our entry in Multimedia (2012 software)
     if(r==rulespatch::kAlready){g_seeThrough=(made&rulespatch::kMadeSeeThrough)!=0;plog("rules: ours are there (linked before in this start), which",(int)made);}
     else if(r==rulespatch::kNothing)plog("rules: this car has none of the widgets, the lists stay plain; bytes",(int)n);
     else if(r!=rulespatch::kPatched)plog("rules: the car's file is not as expected, the lists stay plain; bytes",(int)n);
