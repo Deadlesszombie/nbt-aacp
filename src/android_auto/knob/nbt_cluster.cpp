@@ -99,7 +99,10 @@ bool g_plain6wa = false;  // a 6WA with the plain layout (k6wa): BMW's pictures 
 bool g_wide6wa = false;   // ... drawn into that area (else into 0x05 / 0x06: scaled for the HUD, unscaled with cdetect::besideHud)
 bool g_small6wa = false;  // ... a 6WB forced to 6WA (cdetect::has17): BMW draws into 0x05 / 0x06 there, unscaled
 const unsigned kHudSubs[] = { 0x09, 0x0A, 0x0B, 0x0F, 0x11, 0x13, 0x14 };
-bool g_6wa = false, g_fastTx = false;
+bool g_6wa = false;
+volatile bool g_fastTx = false;       // the cluster's commands on transmission type 0 (sendTo) ...
+volatile bool g_slowOnly = false;     // ... but not to one that refuses them there (cdetect::notNow, noStateWord)
+volatile long long g_notNowAt = 0;    // its last "not now" to a command of ours on type 0
 // hud-6wa-05 (below): the 6WA's picture, made for the wide area, is scaled by g_hudScale about k6waCx / k6waCy (the
 // middle of BMW's arrow there, x 60..115) onto the HUD's centre g_hudCx / g_hudCy; the file's line S,CX,CY sets them.
 // With 0.63, 60, 51 BMW's far arrow comes to x 44..78: BMW's own HUD arrow lay at x 43..75 (F34 trace, below)
@@ -285,8 +288,8 @@ void onInfo(uint32_t id, const uint8_t* p, uint32_t len, void*) {   // not the c
 }
 
 // ---- own commands vs. the iDrive navigation's ----------------------------------------------------------------------
-struct Pending { uint16_t fkt; uint8_t inst0, inst1; long long t; bool used; };
-const unsigned kPend = 256;                          // 128 before the HUD mirror (every command can be sent twice now)
+struct Pending { uint16_t fkt; uint8_t inst0, inst1; long long t; bool used, slow; };   // slow: sent on type 4
+const unsigned kPend = 1024;                         // on type 4 the answers of one of the clusters came 7 s late (383)
 Pending g_pend[kPend];
 unsigned g_pendNext = 0;
 pthread_mutex_t g_mx = PTHREAD_MUTEX_INITIALIZER;
@@ -476,15 +479,16 @@ void guidanceOver() {
 void sendTo(uint16_t dst, uint8_t inst, uint16_t fkt, const std::vector<uint8_t>& data, uint32_t tx, bool track) {
     const bool hud = dst == g_hudDev && inst == g_hudInst;
     nbt::most::Msg m;
-    m.txType = (hud || g_fastTx) && tx == 4 ? 0 : tx; m.varTag = 1; m.varVal = 0;   // HUDTerminal: tx 0 for low lag
+    m.txType = (hud || (g_fastTx && !g_slowOnly)) && tx == 4 ? 0 : tx; m.varTag = 1; m.varVal = 0;   // HUDTerminal: tx 0 for low lag
     // the HUD takes a line colour (218) only as a Start, as BMW's navigation sends it: as a StartResultAck it answers
     // error 04 and keeps its own line colour (white), every time (car logs 2026-12-18; KOMBI 16E6 0x802F09D4)
     m.dst = dst; m.src = 0; m.fblock = kFb; m.inst = inst; m.fkt = fkt; m.opType = hud && fkt == 0x218 ? 0 : 6; m.hdrTag = 0xFFFFu;
-    m.data = data;
+    // the clusters that want type 4 get their texts in UTF-16 (336: boxes for letters)
+    m.data = !hud && g_slowOnly && fkt == 0x210 ? ctext::inUtf16(data) : data;
     if (track) {
         pthread_mutex_lock(&g_mx);
         Pending& p = g_pend[g_pendNext++ % kPend];
-        p.fkt = fkt; p.inst0 = data.size() > 0 ? data[0] : 0; p.inst1 = data.size() > 1 ? data[1] : 0; p.t = nowMs(); p.used = false;
+        p.fkt = fkt; p.inst0 = data.size() > 0 ? data[0] : 0; p.inst1 = data.size() > 1 ? data[1] : 0; p.t = nowMs(); p.used = false; p.slow = m.txType == 4;
         pthread_mutex_unlock(&g_mx);
     }
     if (hud) {
@@ -593,6 +597,10 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
     }
     if (m.fblock == kFb && m.src == g_kombi && m.inst == 0 && m.fkt == 0xC01 && m.op == 0xC && m.len >= 2) {
         const int v = (m.data[0] << 8) | m.data[1];
+        if (cdetect::noStateWord(m.data, m.len) && !g_slowOnly) {
+            g_slowOnly = true;
+            printf("[cluster] state word FFFF: drawn on transmission type 4 as BMW's navigation does\n");
+        }
         if (g_6wa && (v & 0x4004) != g_state6wa) printf("[cluster] 6WA state word C01 = %04X\n", (unsigned)v);
         if ((v & 0x4004) != g_state6wa) g_sizeNewer = 0;
         g_state6wa = v & 0x4004;
@@ -674,6 +682,19 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
         }
         pthread_mutex_unlock(&g_mx);
     }
+    // ours only (the iDrive navigation's client gets a copy of some of the refusals); left open in the list
+    if (m.fblock == kFb && m.src == g_kombi && m.inst == 0 && cdetect::notNow(m.op, m.data, m.len)) {
+        const long long te = nowMs();
+        bool mine = false, wasSlow = false;
+        pthread_mutex_lock(&g_mx);
+        for (unsigned i = 0; i < kPend && !mine; ++i) {
+            const Pending& p = g_pend[i];
+            mine = !p.used && p.fkt == m.fkt && te - p.t < 1000 && p.inst0 == m.data[0] && p.inst1 == m.data[1];
+            if (mine) wasSlow = p.slow;
+        }
+        pthread_mutex_unlock(&g_mx);
+        if (mine && !wasSlow) g_notNowAt = te;
+    }
     if (g_6wa && m.fblock == kFb && m.src == g_kombi && m.op == 0x9) {
         static long long lastErr = 0; static bool said15 = false, said17 = false;
         const bool size = m.fkt == 0xC04 && m.len >= 2 && m.data[0] == 0x00;   // asked again and again: once each
@@ -694,7 +715,7 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
     pthread_mutex_lock(&g_mx);
     for (unsigned i = 0; i < kPend && !ours; ++i) {
         Pending& p = g_pend[i];
-        if (!p.used && p.fkt == m.fkt && t - p.t < 8000 && (m.len < 2 || (m.data[0] == p.inst0 && m.data[1] == p.inst1))) {
+        if (!p.used && p.fkt == m.fkt && t - p.t < (g_slowOnly ? 15000 : 8000) && (m.len < 2 || (m.data[0] == p.inst0 && m.data[1] == p.inst1))) {
             p.used = true; ours = true; ackMs = t - p.t;
         }
     }
@@ -776,7 +797,8 @@ void clear6wa(const ClusterLayout& layout) {
 }
 // BMW's bar 0x16: a plain 6WA's, at the HUD's size too (Deadlesszombie's F82 showed it in the
 // HUD without hud-6wa-05, PR 304). Not on a 6WB forced to 6WA: which area BMW's bar has there is not known
-bool plain6waBar() { return g_plain6wa && !g_small6wa; }
+// the clusters on type 4 have it too, small area or not: BMW's navigation shows it on r56jar's (383), ours on bforecast's (428)
+bool plain6waBar() { return g_plain6wa && (!g_small6wa || g_slowOnly); }
 // a 6WB forced to 6WA draws into its cluster with the HUD on as well: its word does not count
 int place6wa() { return cdetect::placeWord(g_state6wa, g_sizeNewer != 0, g_navW, g_navH); }
 bool guidanceOnHud() { return cdetect::onHud(g_small6wa ? -1 : place6wa(), g_navW, g_navH); }
@@ -797,6 +819,10 @@ void hide6wa(const ClusterLayout& layout) {
 typedef carrow::Pt Pt;
 unsigned g_item = 0x80;
 unsigned g_inst = kDraw;                             // instance the polygons go to
+// Those clusters (g_slowOnly) do not show the top rows of the small pair 0x05 / 0x06: the tip of BMW's small arrow, from y 0
+// on, came out flat (wolfeeydebug's F25, 428). The far view, y 0..114, goes this much lower there
+const int kSlowLower = 6;
+int g_lower = 0;
 void polyline(const std::vector<Pt>& p, int type) {
     std::vector<uint8_t> b; put16(b, g_inst); put16(b, g_item++); b.push_back((uint8_t)type); b.push_back((uint8_t)p.size());
     for (size_t i = 0; i < p.size(); ++i) {
@@ -809,7 +835,7 @@ void polyline(const std::vector<Pt>& p, int type) {
             x = (int)floor((x - k6waCx) * g_hudScale + g_hudCx + 0.5);
             y = (int)floor((y - k6waCy) * g_hudScale + g_hudCy + 0.5);
         }
-        put16(b, x); put16(b, y);
+        put16(b, x); put16(b, y + g_lower);
     }
     send(0x21D, b);
 }
@@ -1414,7 +1440,15 @@ void vectorNumber(const char* num, double cx, double cy, double h, double gapPar
         const double gx = x0 - (num[k] == '1' ? 0.4 * sc : 0), gy = cy - h / 2;
         std::vector<carrow::V> run;
         for (int i = 0; i <= n; ++i)
-            if (i == n || p[2 * i] < 0) { if (run.size() >= 2) polyline(carrow::ribbon(run, half)); run.clear(); }
+            if (i == n || p[2 * i] < 0) {
+                // The clusters on type 4 showed a half of a digit only (r56jar, 383), BMW's shapes of up to 24 corners whole:
+                // a digit there in pieces of 10 corners at most, each starting with the last segment of the one before
+                if (g_slowOnly && g_6wa) {
+                    for (size_t a = 0; a + 1 < run.size(); a += 3)
+                        polyline(carrow::ribbon(std::vector<carrow::V>(run.begin() + (a ? a - 1 : 0), run.begin() + std::min(run.size(), a + 4)), half));
+                } else if (run.size() >= 2) polyline(carrow::ribbon(run, half));
+                run.clear();
+            }
             else run.push_back(carrow::mk(gx + p[2 * i] * sc, gy + p[2 * i + 1] * sc));
     }
 }
@@ -2431,6 +2465,19 @@ int main(int argc, char** argv) {
                 lastReport = t; lastAcks = g_hudAcks; lastErrs = g_hudErrs;
             }
         }
+        // Refused on type 0: on type 4 from here on, everything again. And once more 9 s after the last refusal: BMW's
+        // navigation hears of them too and puts its own values back some 7 s later, the area hidden (336's log)
+        {
+            static long long later = 0, handled = 0;
+            const long long no = g_notNowAt;
+            if (no != handled && (t - no >= 100 || !g_slowOnly)) {   // also the ones on their way while the word came
+                printf("%9.3f [cluster] refused (41): from here on transmission type 4, everything drawn again\n", t / 1000.0);
+                g_slowOnly = true; shown = false; handled = no; later = no + 9000;
+            } else if (later && t >= later) {
+                later = 0;
+                if (shown && !bmw) { printf("%9.3f [cluster] everything drawn once more\n", t / 1000.0); shown = false; }
+            }
+        }
         const bool first = want && !shown;
         if (want && !shown) {
             printf("%9.3f [cluster] show (%s navigation active)\n", nowMs() / 1000.0, g_6wa ? "6WA" : "6WB");
@@ -2531,8 +2578,11 @@ int main(int argc, char** argv) {
             }
             if (g_6wa) {
                 const std::string& laneText = n.lanes;
-                const int limit = where ? n.speedLimit : 0;   // the demo's 50 too, with the flag
-                const bool alert = n.alert;
+                // No sign and alert on the clusters on type 4: their small area ends at about x 168, in the middle of our sign
+                // (r56jar, 383), and has no room for them beside the arrow
+                const bool slowSmall = g_slowOnly && g_plain6wa && !g_wide6wa && !g_hud05;
+                const int limit = where && !slowSmall ? n.speedLimit : 0;   // the demo's 50 too, with the flag
+                const bool alert = n.alert && !slowSmall;
                 // the badges where the word puts them: with hud-6wa-05 and on the colour HUD these buffers are a HUD's
                 const bool here = (where & (g_hud05 || colourHud ? kSpeedHud : kSpeedCluster)) != 0;
                 const bool changed = big != drawn || ang != drawnAngle || n.exits != drawnExits || exitNumber != drawnExit || laneText != drawnLanes ||
@@ -2612,6 +2662,7 @@ int main(int argc, char** argv) {
                             v.insert(v.end(), l.begin(), l.end());
                         }
                         g_xf = g_hud05;   // hud-6wa-05: the same picture at the HUD's size
+                        g_lower = slowSmall && kind == gv::kFar && !flag ? kSlowLower : 0;
                         gvDraw(nextBuf, v, laneFrom);
                         // the colour layout: the lane row in its own pair
                         if (layout.lane) {
@@ -2646,12 +2697,13 @@ int main(int argc, char** argv) {
                                 printf("[cluster] exit number %d at %.0f,%.0f (%s)\n", n.exitNo, at.x, at.y,
                                        at.centred ? "in the ring" : "beside the symbol");
                             }
+                            g_lower = 0;
                             g_xf = false;   // the badges' places are the HUD's own with hud-6wa-05 (kOnMirror)
                             badges(g_hud05 ? kOnMirror : colourHud ? kOnColourHud : kOn6waWide, here ? limit : 0,
                                    here && alert);
                             g_inst = kDraw;
                         }
-                        g_xf = false;
+                        g_xf = false; g_lower = 0;
                     }
                     swapInst(cur6waBuf, nextBuf);
                     if (g_wide6wa) { visible(nextBuf, true); visible(cur6waBuf, false); }   // the swap alone not tried on this pair
