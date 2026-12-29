@@ -3195,35 +3195,6 @@ static void oeApplyRowLabelLocked(int kind){
     sigaction(SIGSEGV,&old,NULL);
 }
 
-// The page on the left of ours (its parent) is the Multimedia list, where our row is. iDrive had put it under the main menu
-// that only car-sharing cars have (our applicationType): an empty page in every other car (owner's F10, 2026-12-28).
-static void oeSetParentLocked(){
-    // the state manager's page of a StateId: the same code in the HmiMain3D of 2013 and 2014, at another slot (54, 56)
-    static const unsigned char kPageOf[17]={0x55,0x89,0xe5,0x56,0x53,0x8b,0x5d,0x0c,0x8b,0x45,0x08,0x8b,0x88,0xb4,0x01,0,0};
-    if(g_oeSelStateId<=0)return;
-    struct sigaction sa,old; memset(&sa,0,sizeof sa); sa.sa_handler=oeSegvGuard; sigaction(SIGSEGV,&sa,&old);
-    if(sigsetjmp(g_oeJump,1)==0){
-        const unsigned long ctx=g_oeSvcObj+(unsigned long)g_oeSvcCtxOff;
-        const unsigned long sm=((unsigned long(*)(unsigned long,int))(*(unsigned int*)(*(unsigned int*)ctx+16)))(ctx,10);
-        const unsigned int* const smVt=(const unsigned int*)*(unsigned int*)sm;
-        int slot=54;
-        while(slot<=56&&memcmp((const void*)smVt[slot],kPageOf,sizeof kPageOf)!=0)++slot;
-        const unsigned long page=slot<=56?((unsigned long(*)(unsigned long,unsigned long))smVt[slot])(sm,g_oeHoldHmiId):0;
-        const unsigned int* const vt=page?(const unsigned int*)*(unsigned int*)page:NULL;
-        const bool ours=vt&&strcmp((const char*)*(unsigned int*)(vt[-1]+4),"13CRhmiActivity")==0;
-        if(ours){
-            // vt[45]: its list of {next, -, StateId, parent}; vt[46]: the parent when none of a longer list is open
-            for(unsigned int* p=*((unsigned int**(*)(unsigned long))vt[45])(page);p;p=(unsigned int*)p[0])
-                if(p[2]==g_oeHoldHmiId)p[3]=(unsigned int)g_oeSelStateId;
-            ((void(*)(unsigned long,unsigned long,int))vt[46])(page,g_oeHoldHmiId,g_oeSelStateId);
-        }
-        plog(ours?"oe register: on the left of our page the Multimedia list [StateId]":"oe register: our page not found",g_oeSelStateId);
-    } else {
-        plog("oe register: fault while setting the page on the left of ours",0);
-    }
-    sigaction(SIGSEGV,&old,NULL);
-}
-
 // Deferred registration + row label update (runs once integration has assigned our hold state's global HmiId).
 static void oeEnsureDeferredLocked(){
     if(!g_oeHooked)return;
@@ -3236,7 +3207,6 @@ static void oeEnsureDeferredLocked(){
         char msg[160];
         snprintf(msg,sizeof msg,"oe register: addMainTableState(cmd=%d, HmiId=%lu) + row visible",g_oeCmdId,g_oeHoldHmiId);
         plog(msg,0);
-        oeSetParentLocked();
     }
     const int kind=(g_phoneKind==1||g_phoneKind==2)?g_phoneKind:0;
     const int useKind=g_oeTitleHandles[kind]?kind:0;
