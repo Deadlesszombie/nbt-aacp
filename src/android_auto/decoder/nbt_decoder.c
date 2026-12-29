@@ -1206,7 +1206,7 @@ static unsigned g_bg_r = 0, g_bg_g = 0, g_bg_b = 0, g_bg_a = 0xB4;
 
 /* The subpicture's palette (16 entries, one for everything in it): 0 = the stability notice's text colour (red while a
  * version is checked, green once it passed: SubPicturePalette again when it changes; transparent pixels are byte 0,
- * alpha 0, so their colour does not matter), 1..9 = the trip box, from its background to its text colour (sub_box),
+ * alpha 0, so their colour does not matter) or the red of a temperature that is too high (oil_red), 1..9 = the trip box, from its background to its text colour (sub_box),
  * 10..15 = the notice's and the frame rate box's (g_vol_rgb), the volume popup's own while it is in the picture
  * (vol_palette_sync). */
 enum { SUB_BOX_FIRST = 1, SUB_BOX_STEPS = 9 };
@@ -1290,7 +1290,11 @@ static struct {
     int warm;             /* -1 no value yet, 0 cold, 1 warm */
     long long since;      /* at or over the target since (monotonic ms), 0 = below it */
     int value, fill;      /* the number and the bar's pixels in the frame */
-} g_oil = {0, 80, 0, -1, 0, 0, 0};
+    int hot;              /* too hot (oil_hot) */
+    long long hot_since;  /* at or over a limit since, 0 = below both */
+    int red;              /* palette entry 0 is the box's red (oil_red) */
+} g_oil = {0, 80, 0, -1, 0, 0, 0, 0, 0, 0};
+static const unsigned char g_oil_rgb[3] = {208, 0, 0};
 
 /* ---- where the overlays go (2026-12-03, not car-tested) ----
  * CarPlay's dock and Android Auto's rail, the phone's navigation bar, run down the driver's side of the picture
@@ -1495,11 +1499,12 @@ static void sub_palette_make(uint8_t palette[48])
     const int red = g_vol_palette ? 2 : 0;
     for (int k = 0; k < 6; ++k)
         sub_ycrcb(vrgb[k][red], vrgb[k][1], vrgb[k][2 - red], palette + 3 * (VOL_DARK + k));
-    if (g_notice_colour) {   /* OnSubPicturePalette writes [R, G, B, 0xff] from (Y, Cr, Cb) without clamping, while
+    if (g_notice_colour || g_oil.red) {   /* OnSubPicturePalette writes [R, G, B, 0xff] from (Y, Cr, Cb) without clamping, while
                               * NVVAOutputSurfacePutBitsIndexed reads little-endian 0xAARRGGBB ([B, G, R, A]). Swap
                               * R and B on input so the output stays in 0-255 (swapping Cr/Cb after sub_ycrcb wrapped
                               * B past 255 and turned red into dark green, car 2026-12-11). */
-        const unsigned char* const text = g_notice_rgb[g_notice_colour];
+        /* a temperature that is too high stays red while the notice would be green (10 s) */
+        const unsigned char* const text = g_oil.red && g_notice_colour != 1 ? g_oil_rgb : g_notice_rgb[g_notice_colour];
         sub_ycrcb(text[2], text[1], text[0], palette + 3 * NOTICE_TEXT);
     }
 }
@@ -2022,9 +2027,9 @@ static void fps_draw(int value, int w, int h)
     const int x = (FPS_W - panel_width(text)) / 2;
     const int top = (FPS_H - PANEL_FONT_HEIGHT) / 2;
     text_cover(cov, FPS_W, FPS_H, text, x, top);
-    /* its corners opaque black (palette 0); while the stability notice has given entry 0 its text colour, near-black
-     * VOL_TRACK instead */
-    const int corner = g_notice_colour ? VOL_TRACK : 0;
+    /* its corners opaque black (palette 0); while the stability notice has given entry 0 its text colour, or oil_red
+     * its red, near-black VOL_TRACK instead */
+    const int corner = g_notice_colour || g_oil.red ? VOL_TRACK : 0;
     for (int row = 0; row < FPS_H; ++row)
         for (int col = 0; col < FPS_W; ++col) {
             const int cover = round_cover(col, row, FPS_W, FPS_H, FPS_RADIUS, 0);
@@ -2089,7 +2094,14 @@ static void fps_policy(long long now)
  * usual place, inside the phone's navigation bar when that is on the right): the oil can, the temperature and a bar that
  * fills up to the target. It goes once the oil has been at the target for OIL_HOLD_MS, and at once if it was warm from
  * the start; it comes back only when the oil has cooled OIL_BACK degrees below it. The value is CDS
- * engine.temperature's "oil" (TRIP_CDS_FILE, the trip box's); a car that does not send it shows nothing. */
+ * engine.temperature's "oil" (TRIP_CDS_FILE, the trip box's); a car that does not send it shows nothing.
+ * The box comes back in red, at any target, while the engine is too hot: the coolant ("engine") from HOT_COOLANT or the
+ * oil from HOT_OIL for OIL_HOLD_MS, until both are HOT_BACK below. These are the temperatures from which the N55 lowers
+ * its power to protect itself (BMW's training manual ST916, "System Protection"; the S55's gives none). It shows the
+ * value that is too high, with the coolant's or the oil's symbol. Each value has its own limit, so where "oil" is only
+ * the coolant's again (see docs/DECODER.md) the warning still comes from the coolant, and hot oil never counts as hot
+ * coolant. It does not replace the car's own warning: it is seen only over the phone's picture. */
+enum { HOT_COOLANT = 117, HOT_OIL = 150, HOT_BACK = 5, FILL_COOLANT = -2, FILL_OIL = -3 };   /* g_oil.fill when red */
 enum { OIL_HOLD_MS = 5000, OIL_BACK = 15, OIL_BAR_X = 12, OIL_BAR_Y = 37, OIL_BAR_H = 4,
        OIL_GREY = (SUB_BOX_STEPS - 1) / 4 };   /* the outline and the bar's empty part, as the trip box's outline */
 
@@ -2133,6 +2145,54 @@ static int oil_cold(double c, long long now)
     return !g_oil.warm;
 }
 
+/* the values now (degrees C, below any limit when the car does not send one): 0 not too hot, else which one to show */
+static int oil_hot(double coolant, double oil, long long now)
+{
+    const int back = g_oil.hot ? HOT_BACK : 0;
+    const int c = g_oil.hot ? coolant > HOT_COOLANT - back : coolant >= HOT_COOLANT;
+    const int o = g_oil.hot ? oil > HOT_OIL - back : oil >= HOT_OIL;
+    if (!c && !o) {
+        g_oil.hot = 0;
+        g_oil.hot_since = 0;
+    } else if (!g_oil.hot_since)
+        g_oil.hot_since = now;
+    else if (now - g_oil.hot_since >= OIL_HOLD_MS)
+        g_oil.hot = 1;
+    return !g_oil.hot ? 0 : c ? FILL_COOLANT : FILL_OIL;
+}
+
+/* palette entry 0 red for the box, or as before; the frame rate box, black from entry 0, is drawn again without it */
+static void oil_red(int on)
+{
+    if (g_oil.red == on)
+        return;
+    g_oil.red = on;
+    if (g_sub.fps_in) {
+        fps_draw(g_fps.value, g_fps.w, g_fps.h);
+        sub_put(fps_x(), fps_y(), FPS_W, FPS_H, g_fps_px);
+    }
+    vol_palette_send();
+}
+
+/* the box in red (palette entry 0), its text and outline in the trip box's text colour */
+static void oil_draw_red(int value, int kind)
+{
+    char text[24];
+    snprintf(text, sizeof(text), "%s%d\xb0%s", kind == FILL_OIL ? I_OIL : I_COOLANT, value, g_oil.fahrenheit ? "F" : "C");
+    static uint8_t cov[OIL_W * OIL_H];
+    memset(cov, 0, sizeof(cov));
+    text_cover(cov, OIL_W, OIL_H, text, (OIL_W - panel_width(text)) / 2, (OIL_H - PANEL_FONT_HEIGHT) / 2);
+    for (int row = 0; row < OIL_H; ++row)
+        for (int col = 0; col < OIL_W; ++col) {
+            const int cover = round_cover(col, row, OIL_W, OIL_H, OIL_RADIUS, 0);
+            const int inner = round_cover(col, row, OIL_W, OIL_H, OIL_RADIUS, 1);
+            const int tc = cover > inner ? 255 : cov[row * OIL_W + col];
+            const int index = tc < 80 ? 0 : SUB_BOX_FIRST + (tc < 176 ? SUB_BOX_STEPS - 3 : SUB_BOX_STEPS - 1);
+            const int alpha = 15 * cover / 16;
+            g_oil_px[row * OIL_W + col] = alpha ? (uint8_t)(alpha << 4 | index) : 0;
+        }
+}
+
 /* opaque, in the trip box's colours (palette 1..9, decoder.panelbg): the entries after them change while the volume popup
  * is in the picture */
 static void oil_draw(int value, int fill)
@@ -2157,25 +2217,36 @@ static void oil_draw(int value, int fill)
 /* once a second: cds = TRIP_CDS_FILE's text */
 static void oil_policy(const char* cds, long long now)
 {
-    double c = 0;
+    double c = 0, coolant = 0;
     const int have = cds_value(cds, "engine.temperature", "oil", &c) && c > -50 && c < 200;
+    const int have_coolant = cds_value(cds, "engine.temperature", "engine", &coolant) && coolant > -50 && coolant < 200;
     const int cold = g_oil.on && have && oil_cold(c, now);
-    if (!cold || g_win.shown != 1) {
+    const int hot = g_oil.on ? oil_hot(have_coolant ? coolant : -50, have ? c : -50, now) : 0;
+    if ((!cold && !hot) || g_win.shown != 1) {
         if (g_sub.oil_in) {
             sub_put(oil_x(), OIL_Y, OIL_W, OIL_H, 0);
             g_sub.oil_in = 0;
-            say("oil temperature: hidden (%s)", !g_oil.on ? "off" : !have ? "no value" : !cold ? "warm" : "window");
+            say("oil temperature: hidden (%s)", !g_oil.on ? "off" : !have ? "no value" : !cold && !hot ? "warm" : "window");
         }
+        oil_red(0);
         return;
     }
+    if (hot == FILL_COOLANT)
+        c = coolant;
     const int room = OIL_W - 2 * OIL_BAR_X;
     const int value = nearest(g_oil.fahrenheit ? c * 1.8 + 32 : c);
-    const int fill = c <= 0 ? 0 : c >= g_oil.target ? room : (int)(room * c / g_oil.target);
+    const int fill = hot ? hot : c <= 0 ? 0 : c >= g_oil.target ? room : (int)(room * c / g_oil.target);
     if (g_sub.oil_in && value == g_oil.value && fill == g_oil.fill)
         return;
-    oil_draw(value, fill);
+    if (hot)
+        oil_draw_red(value, hot);
+    else
+        oil_draw(value, fill);
     sub_put(oil_x(), OIL_Y, OIL_W, OIL_H, g_oil_px);
-    if (!g_sub.oil_in)
+    oil_red(hot != 0);
+    if (hot && (!g_sub.oil_in || g_oil.fill != hot))
+        say("oil temperature: red, the %s at %.0f C", hot == FILL_OIL ? "oil" : "coolant", c);
+    else if (!g_sub.oil_in)
         say("oil temperature: shown, %.0f C, warm from %d C", c, g_oil.target);
     g_sub.oil_in = 1;
     g_oil.value = value;
@@ -3075,6 +3146,8 @@ static void settings_poll(long long now)
         g_oil.fahrenheit = fahrenheit;
         g_oil.warm = -1;
         g_oil.since = 0;
+        g_oil.hot = 0;
+        g_oil.hot_since = 0;
         g_oil.fill = -1;   /* drawn again */
         say("oil temperature until warm: %s, from %d C, in %s", oil_on ? "on" : "off", target, fahrenheit ? "F" : "C");
     }

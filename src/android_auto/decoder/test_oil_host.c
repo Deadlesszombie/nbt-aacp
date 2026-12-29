@@ -50,6 +50,17 @@ static int second(double oil, long long now)
     return g_sub.oil_in;
 }
 
+/* a second with both temperatures; oil below -90: the car does not send it */
+static int both(double coolant, double oil, long long now)
+{
+    char cds[200], o[40] = "";
+    if (oil > -90)
+        snprintf(o, sizeof(o), ",\"oil\":%g", oil);
+    snprintf(cds, sizeof(cds), "engine.temperature {\"temperature\":{\"engine\":%g%s}}\n", coolant, o);
+    oil_policy(cds, now);
+    return g_sub.oil_in;
+}
+
 static int drawn(void)   /* pixels in the frame */
 {
     int n = 0;
@@ -125,6 +136,64 @@ static void test_not_shown(void)
     check("switched off", !second(20, 10000) && drawn() == 0);
 }
 
+static void test_hot(void)
+{
+    uint8_t black[48], red[48], p[48];
+    reset("176F");
+    sub_palette_make(black);
+    check("108 C, the N55's economy: nothing", !both(108, 108, 1000) && !both(108, 108, 20000));
+    check("hot oil alone: nothing", !both(100, 135, 30000) && !both(100, 149, 40000));
+    check("a short peak: nothing", !both(117, 117, 50000) && !both(116, 116, 53000) && !both(117, 117, 56000));
+    check("5 s at the coolant's limit: red", both(118, 118, 61000) && g_oil.red && g_oil.fill == FILL_COOLANT);
+    check("in F", g_oil.value == 244);
+    check("only the box is in the picture", box_whole() && drawn() > OIL_W * OIL_H * 9 / 10);
+    int own = 1, reds = 0;
+    for (int i = 0; i < OIL_W * OIL_H; ++i) {
+        own &= (g_oil_px[i] & 15) < SUB_BOX_FIRST + SUB_BOX_STEPS;
+        reds += g_oil_px[i] >> 4 == 15 && !(g_oil_px[i] & 15);
+    }
+    check("red with text", own && reds > OIL_W * OIL_H / 2 && reds < OIL_W * OIL_H * 9 / 10);
+    sub_palette_make(red);
+    check("only entry 0 changed", memcmp(black, red, 3) && !memcmp(black + 3, red + 3, 45));
+    g_notice_colour = 2;
+    sub_palette_make(p);
+    check("red over the notice's green", !memcmp(p, red, 3));
+    g_notice_colour = 0;
+    g_sub.upload = 0;
+    both(118, 118, 62000);
+    check("nothing uploaded without a change", !g_sub.upload);
+    check("a little cooler: stays", both(113, 113, 63000) && g_oil.red);
+    check("5 degrees below: gone", !both(112, 112, 64000) && !g_oil.red && drawn() == 0);
+    sub_palette_make(p);
+    check("the palette as before", !memcmp(p, black, 48));
+    both(100, 151, 70000);
+    check("the oil's own limit", both(100, 151, 75000) && g_oil.fill == FILL_OIL && g_oil.value == 304);
+    check("then the coolant too", both(120, 151, 76000) && g_oil.fill == FILL_COOLANT && g_oil.value == 248);
+    g_win.shown = 0;
+    check("our window hidden", !both(120, 151, 77000) && !g_oil.red);
+    g_win.shown = 1;
+    check("and at once again", both(120, 151, 78000) && g_oil.red);
+    g_oil.on = 0;
+    check("switched off", !both(120, 151, 79000) && !g_oil.red);
+    reset("80C");
+    both(120, -99, 1000);
+    check("a car without the oil's", both(120, -99, 6000) && g_oil.red && g_oil.value == 120);
+    check("the values go: the box too", (oil_policy("", 7000), !g_sub.oil_in) && !g_oil.red);
+    check("unknown values", !both(255, 255, 8000) && !both(255, 255, 20000));
+    reset("80C");   /* the frame rate box is black from entry 0 */
+    fps_draw(30, 0, 0);
+    g_fps.value = 30;
+    g_sub.fps_in = 1;
+    both(120, 120, 1000);
+    both(120, 120, 6000);
+    int zero = 0;
+    for (int i = 0; i < FPS_W * FPS_H; ++i)
+        zero += g_fps_px[i] >> 4 && !(g_fps_px[i] & 15);
+    check("the frame rate box does not turn red", g_oil.red && !zero);
+    const char* wide[2] = {I_COOLANT "390\xb0" "F", I_OIL "390\xb0" "F"};
+    check("the widest texts fit", panel_width(wide[0]) <= OIL_W - 12 && panel_width(wide[1]) <= OIL_W - 12);
+}
+
 static void test_place(void)
 {
     reset("80C");
@@ -157,22 +226,24 @@ static void test_volume_over_it(void)
     check("whole again after the volume popup", box_whole());
 }
 
-/* the box at three temperatures as RGB, on a map-like grey */
+/* the box at three temperatures and too hot as RGB, on a map-like grey */
 static void picture(const char* path)
 {
-    static const double at[3] = {5, 41, 76};
-    static uint8_t rgb[(OIL_H + 24) * 3 * (OIL_W + 24)][3];
-    const int W = 3 * (OIL_W + 24), H = OIL_H + 24;
+    static const double at[4] = {5, 41, 76, 118};
+    static uint8_t rgb[(OIL_H + 24) * 4 * (OIL_W + 24)][3];
+    const int W = 4 * (OIL_W + 24), H = OIL_H + 24;
     for (int i = 0; i < W * H; ++i)
         memset(rgb[i], 60, 3);
-    for (int k = 0; k < 3; ++k) {
+    for (int k = 0; k < 4; ++k) {
         reset("176F");
-        second(at[k], 1000);
+        both(at[k], at[k], 1000);
+        both(at[k], at[k], 6000);
         for (int i = 0; i < OIL_W * OIL_H; ++i) {
             const int index = g_oil_px[i] & 15, a = (g_oil_px[i] >> 4) * 17;
             uint8_t* d = rgb[(12 + i / OIL_W) * W + k * (OIL_W + 24) + 12 + i % OIL_W];
             for (int c = 0; c < 3 && a; ++c)
-                d[c] = (uint8_t)(((index - SUB_BOX_FIRST) * 255 / (SUB_BOX_STEPS - 1) * a + d[c] * (255 - a)) / 255);
+                d[c] = (uint8_t)(((index ? (index - SUB_BOX_FIRST) * 255 / (SUB_BOX_STEPS - 1) : g_oil_rgb[c]) * a +
+                                  d[c] * (255 - a)) / 255);
         }
     }
     FILE* f = fopen(path, "wb");
@@ -188,6 +259,7 @@ int main(int argc, char** argv)
     test_setting();
     test_warm_up();
     test_not_shown();
+    test_hot();
     test_place();
     test_volume_over_it();
     if (argc > 1)
