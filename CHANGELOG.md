@@ -163,6 +163,10 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   then. Lights off while driving counts after 2 s (found by KrIsKa7a, JayJay3071/nbt-android-auto #262): host.
 - **Android Auto's encryption takes about 30 % less of the processor** (1353 to 967 cycles for 16 bytes in 32-bit code on a PC): a bigger table
   of Mbed TLS that was switched off (measured after OrpheeGT's numbers, #408): host.
+- **Android Auto asks the phone for ChaCha20 encryption.** Left to choose, phones take AES, which this processor has no instructions
+  for: Android Auto's program took 27.5 % of a CPU thread with AES and 20.5 % with ChaCha20 on the same roads (measured by
+  BainHAMMER, F34, Pixel 8). A phone that refuses it gets the usual ciphers from its next try on, and the car remembers that for
+  each phone. The file `aa-chacha20-off` in `NbtAndroidAutoRT` switches it off (#408): car (F10), a phone that refuses: host.
 - **CarPlay's picture is decrypted and converted where it arrived,** without two more copies of every frame: less memory and
   less to do per picture (Westuuu, #215): car (F10, wireless, 10,595 pictures without a fault).
 - **"Limit display rate to 30 FPS" no longer leaves a black screen.** The setting still asks the phone for 30 pictures a second, but

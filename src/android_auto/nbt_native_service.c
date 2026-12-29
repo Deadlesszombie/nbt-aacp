@@ -1210,6 +1210,16 @@ static Child wifi_spawn(char* const args[])
 
 static Child g_btlink;   /* nbt_btlink: asks the car's phones, for as long as nbt_iapgate runs */
 
+/* the phone of the Android Auto session about to start ("": unknown), for what aa_cryptor_mbedtls.cpp keeps about each one.
+ * Not for a log: people post those */
+static void phone_key(const char* id)
+{
+    if (id[0])
+        setenv("NBT_AA_PHONE_KEY", id, 1);
+    else
+        unsetenv("NBT_AA_PHONE_KEY");
+}
+
 /* seconds since a phone last asked for Android Auto over Bluetooth and has not come yet; -1 = none */
 #define AA_PHONE_S 90
 static int aa_phone_age(void)
@@ -1861,6 +1871,7 @@ int main(int argc, char** argv)
                 args[na++] = "--wireless-local";
                 args[na] = 0;
                 step("Wireless: Android phone found, starting Android Auto");
+                phone_key(sess_bt);
                 capture = spawn(args, 0, logname);
                 report("running", session);
                 next_poll = ms() + 2000;
@@ -2217,6 +2228,7 @@ int main(int argc, char** argv)
                     setenv("NBT_VID_INSETS", access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/mini-screen", F_OK) == 0
                                                  ? "0,240,40,40" : "0,240,0,0", 1);
                 step("Android Auto: connecting");   /* oneplus_native goes on (aa_video_capture.cpp, the core) */
+                phone_key(sess_usb);
                 capture = spawn(args, 0, capname);
             }
             report("running", session);
