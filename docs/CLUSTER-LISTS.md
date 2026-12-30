@@ -38,7 +38,8 @@ checkbox is "Favourites before Recent calls" now (`favourites-first`).
   same song again), so the old title is not taken for the new one (`title_wait.hpp`; car 2026-12-27, F36, Android Auto);
 - with no list open the cluster still gets each new title (content and position, C02 / C03, without C01, which opens a
   list), also after any other list or close: the list opened with the song before for a moment (gone with this, car
-  2026-12-27, F36, Android Auto). That the cluster kept the old content is an assumption; `[Cluster] the HMI's own list` in knob.log shows iDrive's title.
+  2026-12-27, F36, Android Auto). That the cluster kept the old content is an assumption.
+  Not during a call on the car's own telephone, and not with CarPlay's play queue (below), whose list opens instead.
 
 The title follows the phone's now playing, with "|| " before it while paused (nothing while playing): CarPlay's (nbt_carplay), or Android Auto's media metadata (the session
 writes it to `/fs/ram3/nbt-aa-nowplaying`, patches/nbt-aad-aa_session-media-title.patch; 2026-12-04, not car-tested).
