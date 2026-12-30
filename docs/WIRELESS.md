@@ -84,7 +84,7 @@ Hold <kbd>BACK</kbd> without a session running: the page says what it's waiting 
 | It says | Do this |
 |---|---|
 | Wireless: waiting for the Wi-Fi stick | The adapter isn't recognised, or is still starting (a few seconds). Check its USB ID ([What to buy](#what-to-buy)), then unplug it and plug it in again. |
-| Wireless: waiting for a phone over Bluetooth | The Wi-Fi is up. Check that the phone is connected to the car's Bluetooth and ticked in Connections → Wireless. |
+| Wireless: waiting for a phone over Bluetooth | The Wi-Fi is up. Check that the phone is connected to the car's Bluetooth and ticked in Connections → Wireless. If it is and nothing happens, delete the pairing on both sides, the car in the phone and the phone in iDrive's Bluetooth list, and pair them again. |
 | Nothing about wireless | No phone is ticked in Connections → Wireless, a phone is on the cable, or the version is [too old](#setting-it-up). |
 
 - **Your phone isn't in the Wireless list:** pair it with the car in iDrive first, then open the list again.
@@ -99,7 +99,8 @@ Hold <kbd>BACK</kbd> without a session running: the page says what it's waiting 
 
 With no adapter plugged in, the NBT's own Wi-Fi module is used by itself. It is slower (2.4 GHz) and needs a Wi-Fi antenna on the
 head unit: without one the signal at the seat is too weak. Not every NBT has the socket for it. With an antenna, wireless
-CarPlay and wireless Android Auto have both worked this way.
+CarPlay and wireless Android Auto have both worked this way (the last one: a Z Flip7 in a 2014 F32, pajerm,
+[#249](https://github.com/valinet/nbt-aacp/issues/249#issuecomment-8216025828)).
 
 A third way, for CarPlay only, is a bridge board with some Linux on it, a Radxa ZERO 3W or a Raspberry Pi 3 A+:
 [WIRELESS-BRIDGE.md](WIRELESS-BRIDGE.md).
