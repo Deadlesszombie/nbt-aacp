@@ -22,6 +22,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 - **A quick turn of the roller moves as many rows as you turned.** Anything faster than one step at a time was thrown away
   (480, #313): host.
 - **iDrive's empty list no longer stays over ours** when it comes in the moment ours is being sent (tofandao-stack, #313): host.
+- **Waze's arrows with Bold Text on.** With that setting (Accessibility > Display & Text Size on the iPhone) the letters on Waze's
+  card are thicker than the ones our reader knew, so it threw the whole card away. It reads both now (lukkrudog and
+  bogdann16, discussions 443 and 454): host, with the cards of both phones.
 - **6WA clusters need no option files any more.** The plug-in finds out by itself which one it is (6WA-extended or
   6WA-full), where it sits on the MOST bus and whether the guidance is on the HUD. Your files still work, and
   `cluster-f15-hud-off` and `guidance-active-off` switch the new part off (logisk, #304): car (F10 and X3 F25 with
