@@ -133,6 +133,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 - **NAV, MEDIA and TEL over the rear camera, set to go to CarPlay or Android Auto, bring it up.** They did nothing: iDrive no
   longer got the press, and we never took the rear camera off the screen. Now the button closes it, as MENU does (found by
   wolffire201, discussion 495): host.
+- **BACK out of a camera brings CarPlay or Android Auto back,** the rear camera, the side view and night vision. Since 199 the rear
+  camera ignored it: iDrive only goes back to a page that counts at least as much as the camera, and ours didn't (found by
+  wolffire201, discussion 495): host.
 
 ### Phone and Wi-Fi
 
