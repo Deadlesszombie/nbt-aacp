@@ -21,6 +21,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   call never counted as over, and the roller stayed with iDrive until a restart (samcastello-png, 480): car.
 - **A quick turn of the roller moves as many rows as you turned.** Anything faster than one step at a time was thrown away
   (480, #313): host.
+- **Wireless CarPlay that came back very quickly is CarPlay for the roller too.** With the iPhone's Bluetooth connected already,
+  our service missed that it had arrived: a turn of the roller changed the song at once with nothing in the cluster, and the
+  CarPlay-only parts of calls and play / pause stayed off, for that whole session (samcastello-png, 480): host.
 - **iDrive's empty list no longer stays over ours** when it comes in the moment ours is being sent (tofandao-stack, #313): host.
 - **Waze's arrows with Bold Text on.** With that setting (Accessibility > Display & Text Size on the iPhone) the letters on Waze's
   card are thicker than the ones our reader knew, so it threw the whole card away. It reads both now (lukkrudog and
@@ -285,6 +288,8 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 
 ### Installer and web page
 
+- **Save Logs no longer says the running version is "not running yet"** after an installation from a USB stick that was left
+  in: iDrive unpacks the stick again at the next start, and that copy is dropped (BainHAMMER, #408): host.
 - **The Windows installer is a zip with a folder now, not one `.exe`.** Defender and Bitdefender took the single file, which unpacked
   the car's programs out of itself, for a trojan and deleted it (p-splichal, squidbust, Brickerl1, MrRovers530, 5yjd48s9v2-commits and
   others, discussions 366 and 391). Unpack it and start the `.exe` in it. The web page's update takes the zip, the Windows or the
