@@ -124,6 +124,10 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 
 ### Phone and Wi-Fi
 
+- **Two iPhones on the cable are two entries in Settings > Connections.** They shared one, so ticking yours also ticked every
+  other iPhone you plugged in: the car's USB tool never gave us their serial numbers the way we asked it. The entry you have now,
+  tick included, goes to the first iPhone you plug in after the update; tick any other one once. The same goes for two Android
+  phones of one model (found by shane-edmonds, discussion 497): host.
 - **No blank screen after iDrive's call page.** When the phone's screen stood still as our page came back, nothing was drawn until
   it changed, 14 s in one call (samcastello-png's log, 480): host, with the decoder's own code.
 - **MODE on the steering wheel changes the sound and stays on CarPlay or Android Auto.** iDrive still took its own radio or

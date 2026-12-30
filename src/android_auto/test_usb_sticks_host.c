@@ -6,10 +6,14 @@
  *
  * Two programs know the sticks: nbt_wifi, which drives them, and native_service, which starts it for them. For a stick only
  * nbt_wifi knows the access point never starts. So every ID of WUSB_IDS goes through
- * native_service here, in made-up output of QNX's "usb" tool.
+ * native_service here, in made-up output of QNX's "usb" tool. And two iPhones on the cable are two phones (discussion
+ * 497): the tool prints serial numbers with -vvv only, as in QNX's manual.
  */
 #include <stdio.h>
+#include "nbt_devices.h"
 static FILE* usb_tool(const char* command, const char* mode);
+#undef NBT_USB_DIR
+#define NBT_USB_DIR "/tmp/nbt-test-usb"
 #define popen usb_tool
 #define pclose fclose
 #define main native_service_main
@@ -19,12 +23,18 @@ static FILE* usb_tool(const char* command, const char* mode);
 #undef popen
 
 static char g_usb[4096];
-static int g_checks, g_failed;
+static const char* g_serial = "N/A";   /* of the one phone plugged in */
+static int g_checks, g_failed, g_asked;
 
 static FILE* usb_tool(const char* command, const char* mode)
 {
-    (void)command;
-    return fmemopen(g_usb, strlen(g_usb), mode);
+    static char out[4200];
+    snprintf(out, sizeof(out), "%s", g_usb);
+    if (strstr(command, "usb -vvv")) {
+        ++g_asked;
+        snprintf(out + strlen(out), 100, "Serial Number              : %s\n", g_serial);
+    }
+    return fmemopen(out, strlen(out), mode);
 }
 
 static void check(const char* what, int ok)
@@ -49,6 +59,35 @@ static void unplug_all(void)
     strcpy(g_usb, "USB 0 (EHCI) v1.10, v1.01 DDK\n");
 }
 
+/* an iPhone with this serial number on the cable: what find_phone takes it for */
+static int iphone(int address, const char* serial)
+{
+    int bus, device;
+    unplug_all();
+    find_phone(&bus, &device);
+    plug(address, USB_VENDOR_APPLE, 0x12a8, 0);
+    g_serial = serial;
+    return find_phone(&bus, &device);
+}
+
+static void two_iphones(void)
+{
+    char name[NBT_NAME_MAX + 1], kind[16];
+    int bus, device;
+    /* learned and ticked before 2026-12-30: one entry for every iPhone */
+    nbt_usb_write(NBT_USB_DIR, "v05acp12a8", "iPhone", "iphone");
+    close(open(NBT_USB_DIR "/v05acp12a8.on", O_WRONLY | O_CREAT, 0644));
+    check("the ticked iPhone still starts CarPlay", iphone(3, "00008101000A1B2C3D4E5F60") == PHONE_CARPLAY);
+    check("its entry is its own now", nbt_usb_on(NBT_USB_DIR, "00008101000A1B2C3D4E5F60") && !nbt_usb_on(NBT_USB_DIR, "v05acp12a8") &&
+                                          nbt_usb_read(NBT_USB_DIR, "v05acp12a8", name, kind) < 0);
+    check("another iPhone is the car's until it is ticked", iphone(3, "00008110000F6E5D4C3B2A10") == PHONE_NONE && g_unticked_usb == 1);
+    check("... with an entry of its own", nbt_usb_read(NBT_USB_DIR, "00008110000F6E5D4C3B2A10", name, kind) == 0 && !strcmp(kind, "iphone"));
+    g_asked = 0;
+    check("the first one again", iphone(4, "00008101000A1B2C3D4E5F60") == PHONE_CARPLAY);
+    find_phone(&bus, &device);
+    check("the serial number is asked for once per plug-in", g_asked == 1);
+}
+
 int main(void)
 {
     char line[256], what[96];
@@ -59,6 +98,8 @@ int main(void)
         printf("run it in the repository folder\n");
         return 2;
     }
+    if (system("rm -rf " NBT_USB_DIR))
+        return 2;
     g_carplay = 1;
     while (fgets(line, sizeof(line), f)) {
         if (strstr(line, "WUSB_IDS[] ="))
@@ -83,6 +124,7 @@ int main(void)
     unplug_all();
     plug(2, 0x2357, 0xffff, 0);
     check("another device of the same maker is no stick", find_phone(&bus, &device) == PHONE_NONE && !g_stick_present);
+    two_iphones();
     printf("%d checks, %s\n", g_checks, g_failed ? "FAILED" : "all passed");
     return g_failed;
 }
