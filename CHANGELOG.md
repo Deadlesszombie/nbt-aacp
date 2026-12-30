@@ -176,7 +176,8 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   its card on the picture then took the arrow over, speed sign included (found by erogulkin, logisk, #445): host. Also when the
   app's guidance was only on for an instant (found by KontraCity, #445): host, with the order from that car's log.
 - **CarPlay: no distance without an arrow while you pick a route.** The iPhone already says it guides there, but Yandex sends the
-  first turn only 4 to 8 s later. The cluster and the head-up display now start with that turn (KontraCity's log, #445): car (X3 F25, 6WA).
+  first turn only 4 to 8 s later. The cluster and the head-up display now start with that turn (KontraCity's log, #445): car (X3 F25, 6WA,
+  parked).
 - **Waze's roundabouts in left-hand traffic had no arrow,** only the distance and the street: their picture goes round the
   other way. They are drawn clockwise now, as Apple Maps' already were. On Waze's black card a roundabout was not known in
   right-hand traffic either, and nor was one left three quarters round (found by AlexGrm203, discussion 327): car (F36 with
@@ -281,6 +282,8 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 - **Persistent logging keeps the Bluetooth log too** (`btlink.log`), with a line before each connect, so it is there after a restart
   (jacksonattwood, discussion 419): host.
 - **Save logs:** `overview.txt` lists the CPU time of every thread and how much of each of BMW's CPU budgets is used.
+- **`nbt_knob --trace` only listens.** Started beside the running one it deleted the file that says which source plays, and
+  CarPlay's music stopped. It also sent each key to the phone a second time (found by KontraCity, #445): host.
 
 ## 2026.12.25.154
 
