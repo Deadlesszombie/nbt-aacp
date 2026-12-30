@@ -268,6 +268,8 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 - **"Save diagnostic logs" takes personal data out of the zip:** street names, phone names and numbers, Wi-Fi names, addresses
   and the VIN. `privacy.txt` in it lists the places; look through it before you post it all the same (Nagaraaa, #226, after an
   idea of Kammelleon's): host. The logs downloaded from the web page are not covered.
+- **The saved logs say why an Android phone on the cable was left alone** (`switch.log`). It was missing in the zip (seen in
+  BainHAMMER's logs, #408): host.
 - **Cable pulled out or ignition off in the middle:** the installer says so and what to do, and no longer reports "removed" or
   "saved" for something that was cut off (Nagaraaa, #227): host.
 - **USB sticks over 32 GB can be formatted** as FAT32, up to 2 TB, on Windows 11 24H2 and later (Metsavend, #246): tried on a
