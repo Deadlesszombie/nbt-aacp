@@ -237,8 +237,7 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 
 - **The Windows installer is a zip with a folder now, not one `.exe`.** Defender and Bitdefender took the single file, which unpacked
   the car's programs out of itself, for a trojan and deleted it (p-splichal, squidbust, Brickerl1, MrRovers530, 5yjd48s9v2-commits and
-  others, discussions 366 and 391). Since Defender still removed that zip on one PC, there is no `.exe` of ours in it anymore either:
-  the scripts are plain text, Python is python.org's own, signed one, and `NBT-AndroidAuto-Installer.cmd` starts it. The web page's update takes the zip, the Windows or the
+  others, discussions 366 and 391). Unpack it and start the `.exe` in it. The web page's update takes the zip, the Windows or the
   Python one; from a version up to 199 update once with the stick or the cable: host (Bitdefender leaves it alone, Defender's
   cloud check not seen yet).
 - **The installer can open and close SSH itself** on an original, locked NBT over the ENET cable, so no separate tool is needed

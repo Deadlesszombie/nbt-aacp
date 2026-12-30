@@ -39,7 +39,7 @@ Unlocking SSH changes the head unit's configuration. Like everything here, you d
 
 1. Start the installer:
    - Windows: the `-windows.zip` from [Releases](https://github.com/valinet/nbt-aacp/releases/latest) (up to 2026.12.29.199 the
-     `.exe`): unpack all of it, then start `NBT-AndroidAuto-Installer.cmd` in it (`.exe` up to 2026.12.29.204)
+     `.exe`): unpack all of it, then start `NBT-AndroidAuto-Installer.exe` in it
    - macOS, Linux: the `-python.zip` from there, [run with Python](#without-the-app-windows-macos-linux)
 2. Choose **USB stick** or **Network cable (SSH)**. **Advanced** shows the slot (the one not in use by default, or A/B) and, for
    SSH, the address, the port and the user. The line under the buttons says what was done and what comes next; **Show log** has every step.
@@ -135,7 +135,6 @@ the third installs from the terminal (`--slot a` / `--slot b` the slot);
   `2026.12.07-b345a1ff` from a build here; then `+CLEAN` when the working tree had no change and the commit is on
   GitHub, else `+DIRTY` (modified or new files, or commits not pushed yet). `make_payload.py` without a version
   makes it so; `build_all.py` makes it before it builds.
-- `installer/build_windows.ps1` builds the Windows installer (a folder with python.org's Python, the scripts and a `.cmd` that starts them;
-  needs a Python installed from python.org), `installer/build_mac.sh` the app on a Mac.
+- `installer/build_windows.ps1` builds the Windows installer (a folder with the .exe), `installer/build_mac.sh` the app on a Mac.
 - For tests in a QNX VM there are hidden options `--key <ssh-key>` and `--root <test folder>`, which install below a
   test folder instead of the system.

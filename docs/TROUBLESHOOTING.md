@@ -168,7 +168,6 @@ No antivirus company has confirmed the false alarm so far, so here is what you c
 - **Check your download.** `Get-FileHash <file>` in PowerShell has to show the same SHA-256 as `SHA256SUMS.txt` of that release. Then it's the file GitHub
   built from the code in this repository, each release links its build with the full log.
 - **Since 2026.12.29.203** the Windows installer is a normal folder in a zip, no longer one `.exe` that unpacks itself. Bitdefender leaves it
-  alone, Defender still removes the zip when you download it. It names no file inside it, and the same files unpacked pass its scan
+  alone, Defender still removes the zip when you download it. It names no file inside it, and the same files unpacked pass its scan. A test
+  build without any `.exe` of ours was removed just the same, so that isn't what it is after
   ([discussion 391](https://github.com/valinet/nbt-aacp/discussions/391)).
-- **After 2026.12.29.204** there is no `.exe` of ours in it anymore: the folder has the installer's scripts as plain text and Python as
-  python.org ships it, signed by the Python Software Foundation. Defender removed a test build of it too.
