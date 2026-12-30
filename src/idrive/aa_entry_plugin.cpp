@@ -3505,7 +3505,7 @@ static void rearCameraToOurs(){
     g_pdcManual=false;
     g_oeMacroSavedHold=kParkOurs;
     oeHookActivateMacroApplication((void*)g_oeAppMgrObj,g_oeMacroApps[0],false);
-    g_oeMacroSavedHold=kParkOurs;   // the car's own close can still come: our page stays
+    g_oeMacroSavedHold=kParkAsked;   // the car's own close can still come: our page stays, unless the driver left it by then
 }
 
 static void oeHookRequestBestState(void* self,unsigned /*userParam*/,int requestFocus,int forceStateChange){

@@ -3647,8 +3647,8 @@ void onKnob(const nbt::car::CcsEvent& ev, void*) {
     // screen: tell the HMI page (aa_entry_plugin) that the driver wants iDrive, so it does not pull the page back
     if (!ev.keycode && ev.kind == 1 && ev.down && !ev.cancel && access("/fs/ram3/nbt-aa-hidden", F_OK) != 0) {
         // MENU as the phone's home key ("Forward controller buttons", owner 2026-12-30): the full screen page keeps it
-        // from iDrive, so it only is not sent again
-        if (!strcmp(ev.what, "MENU") && sessionRunning() &&
+        // from iDrive, so it only is not sent again. Over iDrive's call screen nothing keeps it: iDrive's, as before
+        if (!strcmp(ev.what, "MENU") && sessionRunning() && access("/fs/ram3/nbt-aa-page", F_OK) == 0 &&
             access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/menu-home", F_OK) == 0) {
             pushLine(nbt::AAK_HOME, 1, "MENU: home");
             pushLine(nbt::AAK_HOME, 0, "MENU: home");
