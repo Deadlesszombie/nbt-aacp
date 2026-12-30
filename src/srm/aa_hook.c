@@ -601,6 +601,12 @@ static int find_derived_ids_from_init(const Map *m, int n, unsigned *id1_out, un
                             *id2_out = found[nf - 1];
                             return 1;
                         }
+                        /* NBT_C12341I (2012) has one derived feature here (0x4f3f): it gates both proc units */
+                        if (nf == 1) {
+                            *id1_out = found[0];
+                            *id2_out = found[0];
+                            return 1;
+                        }
                     }
                     p = hit + 1;
                 }
