@@ -509,13 +509,15 @@ static void car_iphone_names(void)
 static int log_has(const char* path, const char* token);
 static struct probed {
     int bus, addr, android; /* android: -1 = not asked */
+    int asked;              /* for the serial number */
     unsigned v, p;
     char serial[80];
 } g_probed[16];             /* as many as find_phone lists; it forgets the unplugged ones */
 static int g_probed_n;
 
 /* The device's entry, new ones with their serial number: the tool prints it with -vvv only (QNX's manual; with -v there
- * was none in any car, so all iPhones were one entry: discussion 497) */
+ * was none in any car, so all iPhones were one entry: discussion 497). None ("" or "N/A"): asked three times, or a ticked
+ * phone whose first answer failed would be the car's until it is unplugged */
 static struct probed* usb_probed(const UsbDev* u)
 {
     char line[256];
@@ -524,13 +526,19 @@ static struct probed* usb_probed(const UsbDev* u)
     FILE* f;
     for (d = g_probed; d < g_probed + g_probed_n; ++d)
         if (d->bus == u->bus && d->addr == u->addr && d->v == u->v && d->p == u->p)
-            return d;
-    memset(d, 0, sizeof(*d));
-    d->bus = u->bus;
-    d->addr = u->addr;
-    d->v = u->v;
-    d->p = u->p;
-    d->android = -1;
+            break;
+    if (d == g_probed + g_probed_n) {
+        memset(d, 0, sizeof(*d));
+        d->bus = u->bus;
+        d->addr = u->addr;
+        d->v = u->v;
+        d->p = u->p;
+        d->android = -1;
+        ++g_probed_n;
+    }
+    if (strlen(d->serial) > 3 || d->asked == 3)
+        return d;
+    ++d->asked;
     snprintf(line, sizeof(line), USB_TOOL " -vvv -b %d -d %d", u->bus, u->addr);
     f = popen(line, "r");
     while (f && fgets(line, sizeof(line), f))
@@ -540,7 +548,6 @@ static struct probed* usb_probed(const UsbDev* u)
     n = strlen(d->serial);
     printf("[native] USB device %04x:%04x (bus %d device %d): serial number ..%s\n", u->v, u->p, u->bus, u->addr,
            d->serial + (n > 4 ? n - 4 : 0));
-    ++g_probed_n;
     return d;
 }
 

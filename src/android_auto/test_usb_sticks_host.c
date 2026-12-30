@@ -86,6 +86,29 @@ static void two_iphones(void)
     check("the first one again", iphone(4, "00008101000A1B2C3D4E5F60") == PHONE_CARPLAY);
     find_phone(&bus, &device);
     check("the serial number is asked for once per plug-in", g_asked == 1);
+    /* its first answer failed: the car's for one look, not until it is unplugged */
+    iphone(5, "");
+    g_serial = "00008101000A1B2C3D4E5F60";
+    check("a ticked iPhone whose serial number comes a look later", find_phone(&bus, &device) == PHONE_CARPLAY);
+    iphone(6, "N/A");
+    g_asked = 0;
+    find_phone(&bus, &device);
+    find_phone(&bus, &device);
+    find_phone(&bus, &device);
+    check("one without a serial number is asked three times in all", g_asked == 2);
+    /* native_service started with an Android phone in accessory mode: seen by its serial number first, then its old tick */
+    nbt_usb_write(NBT_USB_DIR, "v04e8p6860", "Phone", "android");
+    close(open(NBT_USB_DIR "/v04e8p6860.on", O_WRONLY | O_CREAT, 0644));
+    unplug_all();
+    g_serial = "R5CT10ABCDE";
+    g_switched_id[0] = 0;
+    plug(7, USB_VENDOR_GOOGLE, AOA_PRODUCT_ACCESSORY, 0);
+    find_phone(&bus, &device);
+    check("in accessory mode: learned by its serial number", nbt_usb_read(NBT_USB_DIR, "R5CT10ABCDE", name, kind) == 0);
+    unplug_all();
+    plug(8, 0x04e8, 0x6860, 0);
+    find_phone(&bus, &device);
+    check("... and its tick from before is still its", nbt_usb_on(NBT_USB_DIR, "R5CT10ABCDE"));
 }
 
 int main(void)
