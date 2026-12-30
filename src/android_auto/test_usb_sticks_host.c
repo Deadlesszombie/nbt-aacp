@@ -23,8 +23,8 @@ static FILE* usb_tool(const char* command, const char* mode);
 #undef popen
 
 static char g_usb[4096];
-static const char* g_serial = "N/A";   /* of the one phone plugged in */
-static int g_checks, g_failed, g_asked;
+static const char* g_serial = "0123456789";   /* of the one phone plugged in */
+static int g_checks, g_failed, g_asked, g_fail;   /* g_fail: the next asks for the serial number that fail */
 
 static FILE* usb_tool(const char* command, const char* mode)
 {
@@ -32,7 +32,8 @@ static FILE* usb_tool(const char* command, const char* mode)
     snprintf(out, sizeof(out), "%s", g_usb);
     if (strstr(command, "usb -vvv")) {
         ++g_asked;
-        snprintf(out + strlen(out), 100, "Serial Number              : %s\n", g_serial);
+        snprintf(out + strlen(out), 100, "Serial Number              : %s\n", g_fail > 0 ? "" : g_serial);
+        --g_fail;
     }
     return fmemopen(out, strlen(out), mode);
 }
@@ -77,7 +78,19 @@ static void two_iphones(void)
     /* learned and ticked before 2026-12-30: one entry for every iPhone */
     nbt_usb_write(NBT_USB_DIR, "v05acp12a8", "iPhone", "iphone");
     close(open(NBT_USB_DIR "/v05acp12a8.on", O_WRONLY | O_CREAT, 0644));
-    check("the ticked iPhone still starts CarPlay", iphone(3, "00008101000A1B2C3D4E5F60") == PHONE_CARPLAY);
+    g_asked = 0;
+    check("a car whose tool names no serial numbers: CarPlay at once, as before", iphone(2, "N/A") == PHONE_CARPLAY &&
+          find_phone(&bus, &device) == PHONE_CARPLAY && g_asked == 3);
+    /* in CarPlay it has another address; unticked there, the session's end looks for it to give it back to the car */
+    unplug_all();
+    plug(12, USB_VENDOR_APPLE, 0x12a8, 0);
+    unlink(NBT_USB_DIR "/v05acp12a8.on");
+    find_phone(&bus, &device);
+    check("... unticked during CarPlay: found to be given back", scan_find("v05acp12a8", &bus, &device) && device == 12);
+    close(open(NBT_USB_DIR "/v05acp12a8.on", O_WRONLY | O_CREAT, 0644));
+    g_fail = 1;
+    check("the ticked iPhone still starts CarPlay, also when its serial number doesn't come at once",
+          iphone(3, "00008101000A1B2C3D4E5F60") == PHONE_CARPLAY);
     check("its entry is its own now", nbt_usb_on(NBT_USB_DIR, "00008101000A1B2C3D4E5F60") && !nbt_usb_on(NBT_USB_DIR, "v05acp12a8") &&
                                           nbt_usb_read(NBT_USB_DIR, "v05acp12a8", name, kind) < 0);
     check("another iPhone is the car's until it is ticked", iphone(3, "00008110000F6E5D4C3B2A10") == PHONE_NONE && g_unticked_usb == 1);
@@ -86,16 +99,12 @@ static void two_iphones(void)
     check("the first one again", iphone(4, "00008101000A1B2C3D4E5F60") == PHONE_CARPLAY);
     find_phone(&bus, &device);
     check("the serial number is asked for once per plug-in", g_asked == 1);
-    /* its first answer failed: the car's for one look, not until it is unplugged */
-    iphone(5, "");
-    g_serial = "00008101000A1B2C3D4E5F60";
-    check("a ticked iPhone whose serial number comes a look later", find_phone(&bus, &device) == PHONE_CARPLAY);
-    iphone(6, "N/A");
-    g_asked = 0;
-    find_phone(&bus, &device);
-    find_phone(&bus, &device);
-    find_phone(&bus, &device);
-    check("one without a serial number is asked three times in all", g_asked == 2);
+    nbt_usb_write(NBT_USB_DIR, "00008101000A1B2C3D4E5F60", "My iPhone", "iphone");
+    g_fail = 2;
+    check("two answers without it: its entry and name all the same, no second entry",
+          iphone(5, "00008101000A1B2C3D4E5F60") == PHONE_CARPLAY &&
+          !nbt_usb_read(NBT_USB_DIR, "00008101000A1B2C3D4E5F60", name, kind) && !strcmp(name, "My iPhone") &&
+          nbt_usb_read(NBT_USB_DIR, "v05acp12a8", name, kind) < 0);
     /* native_service started with an Android phone in accessory mode: seen by its serial number first, then its old tick */
     nbt_usb_write(NBT_USB_DIR, "v04e8p6860", "Phone", "android");
     close(open(NBT_USB_DIR "/v04e8p6860.on", O_WRONLY | O_CREAT, 0644));
@@ -109,6 +118,12 @@ static void two_iphones(void)
     plug(8, 0x04e8, 0x6860, 0);
     find_phone(&bus, &device);
     check("... and its tick from before is still its", nbt_usb_on(NBT_USB_DIR, "R5CT10ABCDE"));
+    /* the phone we switched: no serial number needed */
+    unplug_all();
+    plug(9, USB_VENDOR_GOOGLE, AOA_PRODUCT_ACCESSORY, 0);
+    g_serial = "";
+    check("switched to accessory mode: the same phone at once", find_phone(&bus, &device) == PHONE_ACCESSORY &&
+          !strcmp(found_id, "R5CT10ABCDE"));
 }
 
 int main(void)
