@@ -3786,7 +3786,7 @@ int g_subscribeTries = 0;
 struct Call { int st, dir; std::string number, name; };
 Call g_call;
 long long g_callPollMs = 0, g_titlePollMs = 0;
-std::string g_title;
+std::string g_title, g_song;   // the track list's title as shown (shownTitle), and without the pause mark
 
 bool readText(const char* path, std::string& out) {
     out.clear();
@@ -4027,7 +4027,7 @@ std::string nowTitle() {
 // the title as the track list shows it: "|| " before it while paused (user 2026-12-04; the cluster's font has no
 // play / pause signs, car 2026-12-04: ASCII is safe), nothing while playing; /fs/ram3/nbt-aa-media (2 playing,
 // 3 paused) comes from either phone. A change of either redraws the list (step).
-std::string shownTitle() { return (mediaState() == 3 ? "|| " : "") + nowTitle(); }
+std::string shownTitle(const std::string& song) { return (mediaState() == 3 ? "|| " : "") + song; }
 // a track list can be shown: a session runs and its title comes (CarPlay always; Android Auto once the phone has sent
 // a title: before that, and with a phone that sends none, the roller keeps its keys)
 bool trackList() {
@@ -4036,7 +4036,8 @@ bool trackList() {
 // the track list: the cluster draws symbol 01 (top) as next, 02 (bottom) as previous (car 2026-12-03, user); 10 s
 // (user: a track change can take a while over the network)
 void mediaList(unsigned focus) {
-    g_title = shownTitle();
+    g_song = nowTitle();
+    g_title = shownTitle(g_song);
     begin(kMedia, kombi::skipListInfo(), kMediaMs);
     add(kombi::symbolRow(1, 2), "next");
     add(kombi::textRow(g_title, true), "playpause");
@@ -4330,9 +4331,15 @@ void step(nbt::most::Client& most) {
     if (g_cur.until && now >= g_cur.until) { close(most, "time"); return; }
     if (g_cur.kind == kMedia && now - g_titlePollMs >= 300) {
         g_titlePollMs = now;
-        if (shownTitle() != g_title) {
+        if (shownTitle(nowTitle()) != g_title) {
             const long long until = g_cur.until;
-            mediaList(kbasic::backToTitle(g_skipMs, now, true) ? 2 : g_cur.focus);
+            const unsigned focus = g_cur.focus;
+            const long long skipMs = g_skipMs;
+            const std::string was = g_song;
+            mediaList(focus);
+            const kbasic::Track t = kbasic::redrawn(focus, skipMs, now, was, g_song);
+            g_cur.focus = t.focus;
+            g_skipMs = t.skipMs;
             g_cur.until = until;
             show(most, "title");
             return;
