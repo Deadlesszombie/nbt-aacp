@@ -25,6 +25,10 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 - **Waze's arrows with Bold Text on.** With that setting (Accessibility > Display & Text Size on the iPhone) the letters on Waze's
   card are thicker than the ones our reader knew, so it threw the whole card away. It reads both now (lukkrudog and
   bogdann16, discussions 443 and 454): host, with the cards of both phones.
+- **The basic cluster (KOMBI low, no 6WA/6WB; e.g. an F30 316d with NBT) shows the steering wheel's lists.** Track, phone
+  list, call screens and overlay menu put their focused row on the cluster's one line in place of "Not available".
+  nbt_knob finds the cluster type by itself at start, also when the cluster sits at 0102 (stanislavnastasiu-dev, #251,
+  docs/CLUSTER-LISTS.md, "Base cluster"): car (F30, MINI F56 by kaiserdj).
 - **6WA clusters need no option files any more.** The plug-in finds out by itself which one it is (6WA-extended or
   6WA-full), where it sits on the MOST bus and whether the guidance is on the HUD. Your files still work, and
   `cluster-f15-hud-off` and `guidance-active-off` switch the new part off (logisk, #304): car (F10 and X3 F25 with
