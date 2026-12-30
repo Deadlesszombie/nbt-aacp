@@ -269,6 +269,14 @@ Shown at boot before about 34-40 s, the picture stalls for good: every `VideoFra
 
 Plugged in later, nothing waits.
 
+What is known about leaving the wait out (BainHAMMER, F34 with NBT_G14024I,
+[#408](https://github.com/valinet/nbt-aacp/issues/408#issuecomment-8216561285), three cold starts on 2026-12-30):
+
+- `nbt_decoder` started at 27.9, 31.1 and 35.7 s, before `HMIReady` (38 to 41 s), and nothing stalled. That was with `--hw`,
+  which has no `VideoFrame`; the stall of 2026-11-18 was with the CPU decoding and a start at 19 s. Not known: `--hw` that early.
+- An Android phone that was on the cable from the start was asked at 16 to 18 s, did not switch, and was then left alone until it was
+  plugged in again. `switch.log` says why; it was not in those logs.
+
 ## FFmpeg build
 
 FFmpeg 2.8.22 with only the H.264 decoder, LGPL 2.1 (no GPL or non-free parts). The QNX toolchain has no bash, perl or yasm,
