@@ -131,6 +131,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   other iPhone you plugged in: the car's USB tool never gave us their serial numbers the way we asked it. The entry you have now,
   tick included, goes to the first iPhone you plug in after the update; tick any other one once. The same goes for two Android
   phones of one model (found by shane-edmonds, discussion 497): host.
+- **CarPlay stays when a call ends (Maintain Bluetooth off).** If the call began under the rear camera or one of iDrive's popups, or
+  you opened CarPlay during it, you were sent to iDrive after it: that call counted as begun in iDrive. Now only an iDrive page the
+  ringing took you off comes back (ghreyy59's F10): host.
 - **No blank screen after iDrive's call page.** When the phone's screen stood still as our page came back, nothing was drawn until
   it changed, 14 s in one call (samcastello-png's log, 480): host, with the decoder's own code.
 - **MODE on the steering wheel changes the sound and stays on CarPlay or Android Auto.** iDrive still took its own radio or
