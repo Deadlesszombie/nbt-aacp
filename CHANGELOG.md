@@ -260,6 +260,8 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 - **The installer shows whether the car is connected and whether SSH is open,** by itself, and says in one line what was done and
   what comes next; every step is under **Show log**. A small window with Windows' own controls, sharp and whole on a laptop at
   150 % too: host (Windows, not in a car).
+- **The installer no longer says "not found" to a car it can install on.** It went only by the car's gateway, and when that stayed
+  silent it didn't look further, although SSH worked. Now it asks the head unit itself then (CamelotActual, discussion 501): host.
 - **"Reboot head unit" works with the USB way too,** over an ENET cable, without SSH or a password: host.
 - **TERMINAL_UI doesn't have to be coded, the instructions were wrong.** Only REMOTE_HMI counts, or SRM. Switching TERMINAL_UI on
   turned the iDrive screen black in several cars (jordan-trahanov, LaMD97 and others, put together by logisk, discussion 453): car.

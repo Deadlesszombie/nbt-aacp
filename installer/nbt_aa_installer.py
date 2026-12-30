@@ -1220,9 +1220,12 @@ def reboot(nbt, log, host=DEFAULT_HOST):
 
 
 # --------------------------------------------------------------------------------------------------------------------
+SSH_PORTS = 22, 31, 8000      # 31: unlocked with HU Tool, 8000: Settings > System > Developer Options
+
+
 def find_port(host):
-    """The SSH port that answers: 22, 31 (unlocked with HU Tool), 8000 (Settings > System > Developer Options)."""
-    for port in (22, 31, 8000):
+    """The SSH port that answers."""
+    for port in SSH_PORTS:
         try:
             socket.create_connection((host, port), timeout=3).close()
             return port
@@ -1316,7 +1319,10 @@ def car_status(args, known=None):
         return dict(status, why=tr('ssh_no_module'))
     try:
         gateway = status['gateway'] = args.gateway or ssh.discover_gateway(ssh.enet_source(args.host))
-        if not gateway:
+        if not gateway:                               # it can stay silent while the head unit answers, and SSH needs only that
+            answers = (ssh.tcp_state(args.host, port, timeout=1) for port in ([args.port] if args.port else SSH_PORTS))
+            if next((answer for answer in answers if answer != 'refused'), None) == 'open':
+                status['ssh'] = 'open'
             return status
         if known and known['ssh'] != 'unknown' and known['gateway'] == gateway:
             return known
@@ -1466,7 +1472,7 @@ def run_gui(args):
         if status and status == car:
             return
         car = status
-        there = car and car['gateway']
+        there = car and (car['gateway'] or car['ssh'] == 'open' and '-')
         if car and car != car_logged:
             write('%s  %s' % (time.strftime('%H:%M:%S'), tr('car_log') % (there, car['host'], tr(car['ssh']), car['why'])
                               if there else tr('car') + ' ' + (car['why'] or tr('car_none'))))
