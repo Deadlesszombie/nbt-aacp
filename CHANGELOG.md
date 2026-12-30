@@ -106,10 +106,16 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   4.3 there; now we ask for 4.3 everywhere, which newer units accept too (measured by Djanlu90,
   JayJay3071/nbt-android-auto #203): car (the controller, F02 with D12473I).
 - **The CarPlay / Android Auto entry is in Multimedia with 2012 software too.** It was at the end of Settings, where iDrive puts a
-  plug-in whose type it doesn't know (rules files from MrMobbss and alexwafer, #348): host.
+  plug-in whose type it doesn't know (rules files from MrMobbss and alexwafer, #348), and up to 2026.12.30.210 our first try left it
+  there, because iDrive goes by the page and not by the list we had changed (frillhouse, discussion 479): host, with that car's own
+  file. MrMobbss's own edit of it, the same rule: car (F10 with A12201I).
 - **CarPlay comes back after parking with 2012 software.** iDrive showed our page again but left it without the focus, so the picture
   stayed away until you pressed something. We ask for it ourselves after half a second now (found with MrMobbss's logs, #348): car
-  (F10 with A12201I).
+  (F10 with A12201I). A car without a camera got iDrive's menu instead of our page (MrMobbss, and frillhouse, discussion 479), there
+  we ask at once: host. The same change made by MrMobbss: car (F10 with A12201I, 3 of 3).
+- **Switched off in CarPlay, 2012 software starts on iDrive's main menu.** It came up on "External devices" first and went to the
+  main menu after that: we have iDrive store the main menu at switch-off, and the code we find that place by is a little different in
+  A12201I (MrMobbss, #348): host, with that car's own code. MrMobbss's own change with the same effect: car (F10 with A12201I).
 - **No crash when the car is slow to set up the picture.** With 2012 software that took longer than we waited, we took the picture
   buffers away while the car still used them, and the decoder crashed (MrMobbss's eight core dumps, #348): host.
 - **Less load at the start with 2012 software.** It has no Online Entertainment, and we looked for it 20 times in a row, 2 to 4 s of
@@ -285,6 +291,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   With CarPlay it is a bar that fills up like the iPhone's own, with the percentage in it, easy to see on a light and on a dark
   map (ghreyy59, after mecombat's photos and ideas, discussion 386): host. The big imitation of BMW's bar is gone, and so is Sound >
   "Show volume changes": there is nothing left to choose, so a car that had it on "Disabled" gets the bar too.
+- **The picture takes 7 to 11 MB less of the car's video memory.** We always asked for 20 pictures' worth and use 4 to 8. In
+  CamelotActual's X3 (discussion 537) there wasn't enough left once: the car refused to decode, the picture stuttered and a few
+  seconds later the head unit restarted. Now it's as many as the phone's video needs: host.
 
 ### Australian and Hong Kong cars
 
