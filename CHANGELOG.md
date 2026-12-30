@@ -121,6 +121,10 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 - **How loud the music stays during a navigation prompt is a setting now.** Settings > Navigation > "Music in navigation",
   0 to 100 % in 5 % steps, 25 % (as before) by default, greyed out while the music is muted instead. With "Audio gain"
   above 0 dB the music still dips a little under a prompt (the limiter works on the mix): car (F10, Android Auto).
+- **A phone you unticked for wireless, or removed from the car, no longer keeps the next one off our Wi-Fi.** It stayed on, or
+  came back with the saved password, and as the Wi-Fi has room for one phone the other one was refused for as long as it did.
+  The place belongs to the phone whose CarPlay or Android Auto runs now; 15 s after that, or at once when it is unticked,
+  another one gets it (etozhewhsk's log, discussion 468, and lvwonx, discussion 429): host.
 - **A phone on the cable that isn't ticked: the screen says so,** and where to tick it, instead of "No phone connected"
   (kaiserdj, #414): car (MINI F56).
 - **Wireless Android Auto: the phone finds us from the car's start on.** The service it looks for on Bluetooth came only when our
