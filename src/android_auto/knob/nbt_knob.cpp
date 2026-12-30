@@ -2863,7 +2863,7 @@ nbt::most::Msg favMsg(uint16_t src, uint16_t dst, unsigned button, uint8_t v) {
 
 unsigned g_auxButton = 7, g_aaButton = 8;
 long long g_favNextCheck = 0;
-const char* const kFavDone = "/fs/ram3/nbt-aa-fav-done";                          // the first session of this boot
+const char* const kFavDone = "/fs/ram3/nbt-aa-fav-done";                          // the first session of this boot, or since the car was switched off (native_service)
 // A phone session starts (user 2026-12-06; until then "start at boot", once per boot): each session native_service
 // starts (session=N in /fs/ram3/nbt-aa-state, once it says state=running AND /fs/ram3/nbt-aa-step says "ready" — the
 // first picture has actually arrived, so wireless waiting does not fire early) is taken once; the number taken is kept

@@ -151,6 +151,11 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 
 ### Phone and Wi-Fi
 
+- **Wireless CarPlay and Android Auto end when you switch the car off.** They went on till the head unit slept, over 5 minutes in
+  one log, with the phone on our Wi-Fi and its sound going to a car that is muted. Now they end about 5 s after ignition and radio
+  are both off, and come back with either; pressing START twice doesn't count. After that it is like a start: "Bring session to
+  front" and resuming the music do what they do then. Connecting while you unlock the car stays as it is, and so does the cable
+  (jordan-trahanov, discussion 453): host.
 - **Two iPhones on the cable are two entries in Settings > Connections.** They shared one, so ticking yours also ticked every
   other iPhone you plugged in: the car's USB tool never gave us their serial numbers the way we asked it. The entry you have now,
   tick included, goes to the first iPhone you plug in after the update; tick any other one once. The same goes for two Android
