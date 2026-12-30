@@ -225,6 +225,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   our program did on the CPU, and the phone may send up to 32 packets in one go (Metsavend, #308): car (Android Auto, F11,
   MA30N, two drives of 40 minutes; CarPlay, F10, T3U, 5 minutes, no sound packet lost). The files `wifi-no-hwcrypto` and `wifi-no-ampdu` in
   `NbtAndroidAutoRT` switch either off.
+- **RTL8821AU sticks (T2U Nano, T2U v3, T2U Plus): less work for the head unit too.** They also encrypt and decrypt by
+  themselves now: car (F10, T2U Nano). If a stick does not decrypt right, our program takes over again and the phone stays
+  connected: host. The file `wifi-no-hwcrypto` switches it off here too.
 - **RTL8812BU sticks: every data packet to the phone is numbered now.** They all had number 0, so a phone may take one that is
   sent again for a duplicate and drop it (from Metsavend's #308): host.
 - **Wi-Fi sticks are read without gaps.** The next read is waiting before the last one is worked off, and a busy CarPlay
