@@ -273,7 +273,7 @@ the place of BMW's Online Entertainment row). It also opens by itself the first 
 |---|---|
 | <kbd>BACK</kbd>, hold | Goes back to the iDrive screen you came from |
 | <kbd>BACK</kbd>, short press | Back inside the phone |
-| <kbd>MENU</kbd> | iDrive's main menu. The phone keeps running |
+| <kbd>MENU</kbd> | iDrive's main menu (the phone keeps running), or the phone's home screen if you set it so |
 | <kbd>MEDIA</kbd>, <kbd>TEL</kbd>, <kbd>NAV</kbd> | That iDrive screen, or the phone's app if you set it so |
 | <kbd>OPTION</kbd> | The option panel with **Settings** |
 | Controller: turn, tilt, push | Moves around the phone's screen |
@@ -290,7 +290,7 @@ Hold <kbd>BACK</kbd> → press <kbd>OPTION</kbd> → **Settings**. The ones most
 | stop an iPhone on the cable from dropping out | **Connections** → Wired → Limit supplied power for connected device |
 | get music when there is none | **Sound** → Playback method → Legacy (F6), then restart |
 | swipe on the iDrive Touch controller | **Interaction** → Use controller touchpad in CarPlay / Android Auto |
-| open the phone's apps with <kbd>MEDIA</kbd>, <kbd>TEL</kbd>, <kbd>NAV</kbd> | **Interaction** → Forward controller buttons when a session is running |
+| open the phone's apps with <kbd>MEDIA</kbd>, <kbd>TEL</kbd>, <kbd>NAV</kbd>, or its home screen with <kbd>MENU</kbd> | **Interaction** → Forward controller buttons when a session is running |
 | switch the arrows in the cluster and the HUD on or off | **Navigation** → Show directions in cluster / HUD |
 
 [![Every setting explained](https://img.shields.io/badge/Every%20setting%20explained-5b7083?style=for-the-badge)](docs/SETTINGS.md)

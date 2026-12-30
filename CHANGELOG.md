@@ -252,6 +252,10 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   that only car-sharing cars have. iDrive's real main menu is on its left now (ghreyy59's F10): emulator.
 - **OPTION on our page has only our Settings under iDrive's own entries again.** From 199 to 204 the Multimedia list's (Random,
   Bluetooth) came along, because our page had been put under that list (found by cosminr86, #464): emulator.
+- **A short BACK on CarPlay's home screen stays in CarPlay.** With nothing to go back to, the iPhone asks for the car's own screen,
+  and we took that for a push on the BMW icon and opened iDrive. Holding BACK, or the BMW icon, goes to iDrive (ghreyy59's F10): host.
+- **MENU can open the phone's home screen.** Tick "MENU button" under Interaction > Forward controller buttons; hold BACK for iDrive
+  then. Off unless you tick it (ghreyy59): host.
 - **One small volume bar at the top, in the phone's own style.** With Android Auto it is after Material 3's slider, light by day and
   dark at night, between the turn banner and the media card (zikson, #374): car (F10, by eye, on 2026.12.24.150's code).
   With CarPlay it is a bar that fills up like the iPhone's own, with the percentage in it, easy to see on a light and on a dark

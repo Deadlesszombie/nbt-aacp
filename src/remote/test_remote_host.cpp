@@ -757,8 +757,8 @@ static void testMenu() {
                      menu::act(4169, 3, false, 'a') == menu::kDone && theFile(pkg + "/bmw-app") == "none\n" && menu::act(4169, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/bmw-app"));
     // "Forward buttons": a list, a row's push switches its tick
     check("forward buttons", j.find("\"4170\":{\"action\":4172,\"rows\":[[0,\"MEDIA button\",\"Opens current music app\"],") != string::npos &&
-                             menu::act(4172, 3, false, 'a') == menu::kDone && Has::f(pkg + "/push-long-home") && menu::act(4172, 0, false, 'a') == menu::kDone && Has::f(pkg + "/media-to-phone") &&
-                             menu::act(4172, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/media-to-phone") && menu::act(4172, 4, false, 'a') == menu::kUnknown);
+                             menu::act(4172, 3, false, 'a') == menu::kDone && Has::f(pkg + "/menu-home") && menu::act(4172, 0, false, 'a') == menu::kDone && Has::f(pkg + "/media-to-phone") &&
+                             menu::act(4172, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/media-to-phone") && menu::act(4172, 5, false, 'a') == menu::kUnknown);
     check("controller touchpad", menu::act(909, 1, false, 'a') == menu::kDone && Has::f(pkg + "/touchpad") && menu::act(909, 0, false, 'a') == menu::kDone && !Has::f(pkg + "/touchpad"));
     check("the rows of the menu before are gone", menu::act(702, 0, false, 'a') == menu::kUnknown && menu::act(711, 0, false, 'a') == menu::kUnknown && menu::act(713, 1, false, 'a') == menu::kUnknown &&
                                                 menu::act(741, 1, false, 'a') == menu::kUnknown && menu::act(917, 1, false, 'a') == menu::kUnknown && menu::act(3201, 0, false, 'a') == menu::kUnknown &&
