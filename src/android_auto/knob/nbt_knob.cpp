@@ -125,6 +125,7 @@
 #include "log_stamp.hpp"
 #include "call_after_ring.hpp"
 #include "panel_keys.hpp"
+#include "title_wait.hpp"
 #include "source_restore.hpp"
 #include "motion_feed.hpp"
 #include "bt_start.hpp"
@@ -3871,6 +3872,8 @@ int g_songsGone = 0;            // polls without the file
 enum { kPushTwiceMs = 700 };
 unsigned g_pushSong = 0;        // the song playing that was pushed last, and when (songPush)
 long long g_pushSongMs = -kPushTwiceMs - 1;
+titlewait::Kept g_kept;         // the closed track list's title in the cluster (title_wait.hpp)
+long long g_closedMs = 0;       // our last close, or the car's call seen last (keepTitle)
 
 bool readText(const char* path, std::string& out, size_t most = 16384) {
     out.clear();
@@ -3975,6 +3978,7 @@ void close(nbt::most::Client& most, const char* why) {
     send(most, kombi::kInfo, kombi::info(id, kombi::closedInfo((uint16_t)g_signal)), 0);
     listFile(false);
     printf("[Cluster] %s closed (%s)\n", kKindName[g_cur.kind], why);
+    g_closedMs = nowMs();
     g_cur.kind = kNone;
 }
 
@@ -4079,8 +4083,11 @@ std::vector<std::string> nowLines() {
 // play / pause signs, car 2026-12-04: ASCII is safe), nothing while playing; /fs/ram3/nbt-aa-media (2 playing,
 // 3 paused) comes from either phone. Beside it the song's place in the queue, "Title 5/25", where one is given
 // (songs::withPlace; CarPlay with a queue only). A change of either redraws the list (step).
+// After a skip from the list "..." until the phone names the new song, not the old one (title_wait.hpp).
+titlewait::Wait g_titleWait;
 std::string shownTitle() {
     const std::vector<std::string> l = nowLines();
+    if (titlewait::waiting(g_titleWait, l[0], nowMs())) return titlewait::kText;
     return songs::withPlace((mediaState() == 3 ? "|| " : "") + l[0], songs::place(l[2]));
 }
 // a track list can be shown: a session runs and its title comes (CarPlay always; Android Auto once the phone has sent
@@ -4212,6 +4219,38 @@ void songPoll(nbt::most::Client& most) {
     show(most, same ? "another song" : "the queue changed");
 }
 
+bool callNow();
+// next / previous in the track list: the old title goes from it at once
+void skipTrack(nbt::most::Client& most, bool next) {
+    titlewait::skipped(g_titleWait, nowLines()[0], next, nowMs());   // before the key: the title of the song left
+    mediaKey(next ? 87 : 88, next ? "CLUSTER_NEXT" : "CLUSTER_PREVIOUS");
+    mediaList(g_cur.focus);
+    if (g_hmiHeard) show(most, "skip");   // otherwise step sends it after the key, once, over the HMI's own
+}
+
+// no list open: the cluster gets the title of the song playing all the same (title_wait.hpp), as the track list's content
+// and position; without the info message (C01) no list opens. Only with our source playing and no list of the HMI's up.
+// Not during a call on the car's own telephone: the cluster is iDrive's then (ghreyy59, PR 356; step's carCall is only
+// looked at with a key or a list of ours). Not with the iPhone's queue there: the roller opens the songs, not this list.
+void keepTitle(nbt::most::Client& most, long long hmi, bool hmiFree, long long now) {
+    static long long next = 0;
+    if (g_cur.kind != kNone || now < next) return;
+    next = now + 500;
+    if (access("/fs/ram3/nbt-aa-call", F_OK) == 0) { g_closedMs = now; return; }   // after it the title is sent anew
+    if (!hmiFree || g_lastSource != (int)g_auxSource || callNow() || !trackList()) return;
+    if (carPlaySession() && access(kSongFile, F_OK) == 0) return;
+    const std::string t = shownTitle();
+    if (!titlewait::keepDue(g_kept, t, hmi > g_closedMs ? hmi : g_closedMs, now)) return;
+    mediaList(2);
+    g_cur.kind = kNone;
+    const uint8_t id = newId();
+    send(most, kombi::kContent, kombi::content(id, g_cur.rows), 1);
+    send(most, kombi::kPosition, kombi::position(id, (unsigned)g_cur.rows.size(), 0, g_cur.focus), 0);
+    if (t != g_kept.title) printf("[Cluster] track, no list open: \"%s\" to the cluster (%02X)\n", t.c_str(), id);
+    g_kept.title = t;
+    g_kept.ms = now;
+}
+
 // --- overlay menu ---
 // the overlay's mode now: 0 Trip (small, page 1), 1 Vehicle (small, page 2), 2 Hidden, 3 Large (nbt_decoder's files)
 int overlayMode() {
@@ -4280,8 +4319,7 @@ void act(nbt::most::Client& most, const std::string& a) {
     else if (a == "redial") { command("redial"); close(most, "redial"); }
     else if (a == "phoneapp") { telPhoneApp("CLUSTER"); close(most, "Phone app"); }
     else if (!a.compare(0, 5, "dial ")) { command(a); close(most, "dialling"); }
-    else if (a == "prev") mediaKey(88, "CLUSTER_PREVIOUS");
-    else if (a == "next") mediaKey(87, "CLUSTER_NEXT");
+    else if (a == "prev" || a == "next") skipTrack(most, a == "next");
     else if (a == "playpause") mediaKey(g_wheelPush, "CLUSTER_PLAY_PAUSE");
     else if (a == "song") songPush();
     else if (a == "avg") {
@@ -4475,6 +4513,8 @@ void step(nbt::most::Client& most) {
         if (q[i].ev != kPhone) key = true;
     }
     if (key) g_cur.backAfterClose = false;
+    // an HMI that never answers says nothing of its lists: no key of the wheel for 10 s, then none is up
+    keepTitle(most, hmi, heard ? hmiClosed || !hmi : now - g_carKeyMs > 10000, now);
     if (g_cur.kind == kNone) return;
     if (carCall) {   // not closed: that would clear iDrive's
         printf("[Cluster] %s left to iDrive (a call)\n", kKindName[g_cur.kind]);
@@ -4496,7 +4536,7 @@ void step(nbt::most::Client& most) {
         return;
     }
     if (g_cur.until && now >= g_cur.until) { close(most, "time"); return; }
-    if (g_cur.kind == kMedia && now - g_titlePollMs >= 300) {
+    if (g_cur.kind == kMedia && now - g_titlePollMs >= (g_titleWait.until ? 100 : 300)) {
         g_titlePollMs = now;
         const long long keyAgainAt = g_cur.againAt, keyAgainKeyAt = g_cur.againKeyAt;
         if (songList()) {   // the queue came while the track list is up (a new playlist): the songs at once, for their time
