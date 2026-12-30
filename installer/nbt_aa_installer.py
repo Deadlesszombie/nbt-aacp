@@ -330,12 +330,14 @@ T = {
                        'Restart the head unit now? It needs the ENET cable and the ignition on. Not while the box on its '
                        'screen is counting down the 2 minutes.'),
     'ask_reboot': ('Fertig. Head Unit jetzt neu starten?', 'Done. Restart the head unit now?'),
+    'ask_reboot_install': ('Fertig. Head Unit jetzt neu starten?\n\nDer Neustart wechselt auch auf den Slot mit der neuen Version.',
+                           'Done. Restart the head unit now?\n\nThe restart also switches to the slot with the new version.'),
     'done_install': ('Fertig. Jetzt die Head Unit neu starten: Knopf "Head Unit neu starten", oder Auto abschliessen und '
-                     'warten, bis der Start/Stop-Knopf dunkel ist (10 bis 30 Minuten). Danach die Zuendung 2 Minuten '
-                     'anlassen. BACK gedrueckt halten oeffnet CarPlay / Android Auto.',
+                     'warten, bis der Start/Stop-Knopf dunkel ist (10 bis 30 Minuten). Der Neustart wechselt auf den Slot '
+                     'mit der neuen Version. Danach die Zuendung 2 Minuten anlassen. BACK gedrueckt halten oeffnet CarPlay / Android Auto.',
                      'Done. Now restart the head unit: the "Reboot head unit" button, or lock the car and wait until the '
-                     'Start/Stop button is dark (10 to 30 minutes). Then leave the ignition on for 2 minutes. Hold BACK to '
-                     'open CarPlay / Android Auto.'),
+                     'Start/Stop button is dark (10 to 30 minutes). The restart switches to the slot with the new version. '
+                     'Then leave the ignition on for 2 minutes. Hold BACK to open CarPlay / Android Auto.'),
     'done_uninstall': ('Deinstallation vorgemerkt. Nach dem naechsten iDrive-Neustart ist alles weg.',
                        'Uninstall queued. Everything is gone after the next iDrive restart.'),
     'done_uninstall_now': ('Entfernt. Jetzt das iDrive neu starten.', 'Removed. Now restart iDrive.'),
@@ -1568,7 +1570,7 @@ def run_gui(args):
             quiet_until = time.monotonic() + 30       # it answers for a moment longer, then not until it is up
         check_car(fresh=True)
         if done and job.method == 'ssh' and job.cli in ('install', 'uninstall') and \
-                messagebox.askyesno(APP_NAME, tr('ask_reboot')):
+                messagebox.askyesno(APP_NAME, tr('ask_reboot_install' if job.cli == 'install' else 'ask_reboot')):
             start('reboot')
 
     ways = ttk.Frame(body)
