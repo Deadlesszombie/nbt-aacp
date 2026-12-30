@@ -151,6 +151,10 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   to 3 % slower than the car plays it. It goes out at the music's rate now, so nothing is converted twice (tofandao-stack's logs,
   OrpheeGT's idea, logisk, #405): car (F10). And the next bit of sound is due from when the last one was due, not from when we were
   done with it, as Android Auto has had it since 21 December: host.
+- **How loud the music stays during a navigation prompt is a setting now.** Settings > Navigation > "Music in navigation",
+  0 to 100 % in 5 % steps, 25 % (as before) by default, greyed out while the music is muted instead. With "Audio gain"
+  above 0 dB the music still dips a little under a prompt (the limiter works on the mix) (cosminr86, #464): car (F10, Android Auto),
+  not driven with CarPlay yet.
 - **Wireless CarPlay: music doesn't drop out for a moment after a pause any more.** The iPhone sends it in lots of 0.4 s and we
   started again with 0.25 s in reserve, so one lot a little late was a gap (38 of the 47 in our logs). It starts with 0.5 s now, as
   at the start of a drive, so it comes back up to 0.4 s later: host.
