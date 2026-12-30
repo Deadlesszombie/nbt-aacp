@@ -121,6 +121,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   for open, and closed them once more when the rear camera was already there (harryberlin's log, discussion 230): host.
 - **Buttons work again after MENU out of the side cameras or night vision.** NAV, MEDIA, TEL and a long BACK did nothing until
   CarPlay or Android Auto came up another way (harryberlin's log, discussion 293): host.
+- **NAV, MEDIA and TEL over the rear camera, set to go to CarPlay or Android Auto, bring it up.** They did nothing: iDrive no
+  longer got the press, and we never took the rear camera off the screen. Now the button closes it, as MENU does (found by
+  wolffire201, discussion 495): host.
 
 ### Phone and Wi-Fi
 
