@@ -218,6 +218,7 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   right-hand traffic either, and nor was one left three quarters round (found by AlexGrm203, discussion 327): car (F36 with
   HUD, on the left), right-hand traffic: host. One with its exit's number in it looks the same both ways round: it is drawn
   clockwise once one without a number was seen clockwise (found by ghreyy59, #397): host, with the readings of AlexGrm203's drive.
+  With "Driver side" on Right-hand it is from the start (found by sp3nc3r-520d, discussion 511): host.
 - **Android Auto on a still screen stays.** TEL's phone list went after 5 s and left iDrive's empty page: the phone sends no
   new picture while nothing moves, and we took that for a phone that is gone (EdoKrajcir, #318): host (the cause
   seen in a car's log, F36, NBT_L15184A).
