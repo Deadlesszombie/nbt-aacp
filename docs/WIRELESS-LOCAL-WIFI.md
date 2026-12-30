@@ -34,6 +34,7 @@ other (`WUSB_IDS` in `nbt_wifi.c`):
 | 2357:012d | TP-Link Archer T3U AC1300 | RTL8812BU | Linux's rtw88 (GPL-2.0 OR BSD-3-Clause), 40 MHz, two streams | CarPlay, F10 (2026-12-18, 2026-12-22) |
 | 2357:012e | TP-Link Archer T3U Nano | RTL8812BU | the same | CarPlay, X5 F15 |
 | 2c4e:010a | Mercusys MA30N AC1300 Nano | RTL8812BU | the same | Android Auto, F11 |
+| 0bda:b812 | No-name sticks (Realtek's own ID) | RTL8812BU | the same | CarPlay, a 528 (discussion 260) |
 
 rtw88 is compiled unchanged; the build downloads its files from the kernel, as rtwn's headers from FreeBSD, at a pinned
 commit (`scripts/wifi_deps.py`). `src/wifi/rtw88/` gives it what it takes from the kernel and mac80211 (`kcompat.h`) and

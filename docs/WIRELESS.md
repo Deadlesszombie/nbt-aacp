@@ -16,7 +16,7 @@ Bluetooth, tick it in Settings > Connections > Wireless.
 
 ## What to buy
 
-### ✅ These six work
+### ✅ These seven work
 
 The plug-in brings its own driver for them and knows them by their USB ID, not by their name.
 
@@ -25,13 +25,14 @@ The plug-in brings its own driver for them and knows them by their USB ID, not b
 | **TP-Link Archer T3U** (AC1300) | `2357:012d` | RTL8812BU | up to 300 Mbit/s | CarPlay: F10, F22 |
 | **TP-Link Archer T3U Nano** (AC1300) | `2357:012e` | RTL8812BU | up to 300 Mbit/s | CarPlay: F15, F25 |
 | **Mercusys MA30N** (AC1300 Nano) | `2c4e:010a` | RTL8812BU | up to 300 Mbit/s | Android Auto: F10, F11, F34 |
+| **No-name sticks with an RTL8812BU** | `0bda:b812` | RTL8812BU | up to 300 Mbit/s | CarPlay: a 528 |
 | **TP-Link Archer T2U Nano** (AC600) | `2357:011e` | RTL8821AU | up to 72 Mbit/s | CarPlay: F10, F11, F30, F31. Android Auto: F10, F11, F56 |
 | **TP-Link Archer T2U v3** (AC600) | `2357:011f` | RTL8821AU | up to 72 Mbit/s | CarPlay: F32 |
 | **TP-Link Archer T2U Plus** (AC600) | `2357:0120` | RTL8821AU | up to 72 Mbit/s | CarPlay: F32 |
 
 - **Which one?** Buying new, take one of the first three: more speed in reserve. The picture and sound need about 5 Mbit/s, so
   the T2U Nano is enough too, and most people here use it. A Nano hardly sticks out of the port.
-- All six are for CarPlay and Android Auto alike, on 5 GHz.
+- All seven are for CarPlay and Android Auto alike, on 5 GHz.
 
 ### ❌ These don't
 
@@ -42,7 +43,6 @@ The plug-in brings its own driver for them and knows them by their USB ID, not b
 | TP-Link **Archer T600UB Nano** | | RTL8821CU: no driver |
 | TP-Link **TL-WN823N** v2 / v3 | `2357:0109` | RTL8192EU, 2.4 GHz: being tried in [#237](https://github.com/valinet/nbt-aacp/pull/237), in no release |
 | TP-Link **TX1U**, cheap 2.4 GHz "b/g/n" sticks | | No driver |
-| No-name sticks with an RTL8812BU | `0bda:b812` | Not recognised yet ([asked for](https://github.com/valinet/nbt-aacp/discussions/260)) |
 
 A wrong adapter does no harm, it just isn't used.
 

@@ -279,7 +279,8 @@ What is known about leaving the wait out (BainHAMMER, F34 with NBT_G14024I,
 - An Android phone that is on the cable from the start does not switch, with the wait or without it, and is then left alone until it is
   plugged in again: BMW's `aoap-switch` and `io-fs-media -dpfs` hold it (`AOA_ATTACH_FAILED code=16`, busy, in `switch.log`). With those
   two ended for that bus and device it switched at the second try, both ways
-  ([their test](https://github.com/valinet/nbt-aacp/issues/408#issuecomment-8219195984)). Not in our code yet.
+  ([their test](https://github.com/valinet/nbt-aacp/issues/408#issuecomment-8219195984)). `native_service` does that now
+  (`end_android_usb_handlers`, PR 508).
 
 ## FFmpeg build
 

@@ -197,6 +197,11 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   (mecombat's log, OrpheeGT had the same, #268): host.
 - **Two more Wi-Fi sticks: TP-Link Archer T2U v3 and T2U Plus.** The same chip as the T2U Nano (Dess1e, #242; S1rWellingt0n,
   #312): car (CarPlay, F32, each on an older build with the ID added).
+- **No-name Wi-Fi sticks with an RTL8812BU (`0bda:b812`).** The same chip as the Archer T3U, only the ID was missing (panovdmitry,
+  logisk and a6856759, discussion 260): car (CarPlay, a 528, on build 174 with the ID added).
+- **An Android phone that was on the cable before the car started connects by itself.** The car's own programs held it, and it
+  was left alone until you pulled the cable and put it back in. They are ended now, for that phone only (BainHAMMER, #508): car
+  (F34, direct and on a hub with a second phone and a USB stick).
 - **Waze on CarPlay in miles, feet or yards.** "0.3 mi" was read as 3 metres, so the cluster and the head-up display showed 0 m,
   and in feet or yards the whole card was dropped, arrow and street too. Kilometres with a point were wrong as well: "1.2 km" was
   read as 2 (found by AlexGrm203, discussion 327): car (F36, wireless).

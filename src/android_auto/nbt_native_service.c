@@ -368,6 +368,8 @@ static void keep_wireless(unsigned session)
 #define WIFI_STICK_T2U_PLUS 0x0120
 #define USB_VENDOR_MERCUSYS 0x2c4e
 #define WIFI_STICK_PRODUCT3 0x010a /* Mercusys MA30N (RTL8812BU) */
+#define USB_VENDOR_REALTEK 0x0bda
+#define WIFI_STICK_REALTEK 0xb812 /* no-name sticks (RTL8812BU) */
 static int g_stick_present; /* find_phone saw the stick */
 /* when find_phone first saw it, 0 = not there, -1 = already told to an nbt_wifi (wifi_spawn) */
 static long long g_stick_since;
@@ -664,7 +666,8 @@ static int find_phone(int* bus, int* device)
         if ((u->v == USB_VENDOR_TPLINK && (u->p == WIFI_STICK_PRODUCT || u->p == WIFI_STICK_PRODUCT2 ||
                                          u->p == WIFI_STICK_T3U_NANO || u->p == WIFI_STICK_T2U_V3 ||
                                          u->p == WIFI_STICK_T2U_PLUS)) ||
-            (u->v == USB_VENDOR_MERCUSYS && u->p == WIFI_STICK_PRODUCT3)) {
+            (u->v == USB_VENDOR_MERCUSYS && u->p == WIFI_STICK_PRODUCT3) ||
+            (u->v == USB_VENDOR_REALTEK && u->p == WIFI_STICK_REALTEK)) {
             g_stick_present = 1;
             continue;
         }
