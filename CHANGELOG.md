@@ -273,8 +273,10 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 - **CarPlay's music costs less CPU.** While only music plays it is copied to the amplifier as it came instead of going through the
   mix sample by sample. The same bits come out, in about a fifth of the time on a PC (#408): host.
 - **Android Auto's music costs less CPU too.** It is copied the same way, what the phone sends goes into the queue in one go, and
-  the conversion to the amplifier's 44.1 kHz takes many samples at a time. The same bits come out, in less than half the time on a
-  PC, and while nothing plays (a pause, the radio) in a sixth (#408): host.
+  the conversion to the amplifier's 44.1 kHz takes many samples at a time. The same bits come out, and while nothing plays (a pause,
+  the radio) it hardly works at all (zikson, #493). The compiler does more for that code too (BainHAMMER, #490). Together the sound took
+  3.9 % of a CPU thread instead of 7.5 % (#408): car (F34, wireless Android Auto). Not driven yet with the Legacy playback method, on the
+  cable or with CarPlay, which shares the conversion.
 - **Less work for every byte that comes over USB,** from the iPhone, an Android phone or the Wi-Fi stick. It lands in memory the CPU
   can't cache, and we read it 4 bytes at a time. Now it's 16, which took a third of the time for a picture in such memory in a car
   (#408): host.
