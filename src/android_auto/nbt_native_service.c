@@ -2103,9 +2103,10 @@ int main(int argc, char** argv)
                     g_phone_present = 1;
                     local_wifi_up(&wifi, &iapgate);   /* one that ended: again */
                 }
-                {   /* nbt_carplay waits for whichever phone comes: "CarPlay / Android Auto" until an iPhone is there */
+                {   /* nbt_carplay waits for whichever phone comes: "CarPlay / Android Auto" until an iPhone is there. One
+                     * whose Bluetooth is up already ends the wait in 10 ms, unseen here: its session says it (480) */
                     const int waits = access(NBT_CP_BT_WAIT, F_OK) == 0;
-                    const int kind = !waits && waited ? 2 : 0;
+                    const int kind = (!waits && waited) || access(NBT_CP_SESSION, F_OK) == 0 ? 2 : 0;
                     waited |= waits;
                     if (kind != g_phone_kind) {
                         g_phone_kind = kind;
