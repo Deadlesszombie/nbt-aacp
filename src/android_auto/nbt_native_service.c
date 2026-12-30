@@ -368,6 +368,8 @@ static void keep_wireless(unsigned session)
 #define WIFI_STICK_T2U_PLUS 0x0120
 #define USB_VENDOR_MERCUSYS 0x2c4e
 #define WIFI_STICK_PRODUCT3 0x010a /* Mercusys MA30N (RTL8812BU) */
+#define USB_VENDOR_REALTEK 0x0bda
+#define WIFI_STICK_REALTEK 0xb812 /* no-name sticks (RTL8812BU) */
 static int g_stick_present; /* find_phone saw the stick */
 /* when find_phone first saw it, 0 = not there, -1 = already told to an nbt_wifi (wifi_spawn) */
 static long long g_stick_since;
@@ -417,9 +419,8 @@ static unsigned found_aoa;        /* product id of the last accessory-mode devic
 static char found_id[NBT_USB_ID_MAX + 1];   /* the <id> of the last candidate (nbt_devices.h; "" for the board) */
 
 /* ---- per-device use (nbt_devices.h) ---- */
-static int g_usb_verbose;   /* the usb tool is asked with -v: its plain output named no serial number */
 static char g_switched_id[NBT_USB_ID_MAX + 1];   /* the ticked phone found last in its normal mode: an accessory-mode
-                                                    device without a serial of its own is that phone */
+                                                    device is that phone */
 static struct {
     int bus, addr;
     char id[NBT_USB_ID_MAX + 1];
@@ -503,29 +504,63 @@ static void car_iphone_names(void)
     }
 }
 
+/* the devices asked about themselves, once per plug-in */
+#define USB_TOOL "LD_LIBRARY_PATH=/lib:/usr/lib:/opt/sys/lib usb"
+static int log_has(const char* path, const char* token);
+static struct probed {
+    int bus, addr, android; /* android: -1 = not asked */
+    unsigned v, p;
+    char serial[80];
+} g_probed[16];             /* as many as find_phone lists; it forgets the unplugged ones */
+static int g_probed_n;
+
+/* The device's entry, new ones with their serial number: the tool prints it with -vvv only (QNX's manual; with -v there
+ * was none in any car, so all iPhones were one entry: discussion 497). None ("" or "N/A"): asked three times */
+static struct probed* usb_probed(const UsbDev* u)
+{
+    char line[256];
+    struct probed* d;
+    size_t n;
+    int i;
+    FILE* f;
+    for (d = g_probed; d < g_probed + g_probed_n; ++d)
+        if (d->bus == u->bus && d->addr == u->addr && d->v == u->v && d->p == u->p)
+            return d;
+    memset(d, 0, sizeof(*d));
+    d->bus = u->bus;
+    d->addr = u->addr;
+    d->v = u->v;
+    d->p = u->p;
+    d->android = -1;
+    ++g_probed_n;
+    for (i = 0; i < 3 && strlen(d->serial) <= 3; ++i) {
+        if (i)
+            usleep(100000);
+        snprintf(line, sizeof(line), USB_TOOL " -vvv -b %d -d %d", u->bus, u->addr);
+        f = popen(line, "r");
+        while (f && fgets(line, sizeof(line), f))
+            sscanf(line, "Serial Number : %79[^\r\n]", d->serial);
+        if (f)
+            pclose(f);
+    }
+    n = strlen(d->serial);
+    printf("[native] USB device %04x:%04x (bus %d device %d): serial number ..%s\n", u->v, u->p, u->bus, u->addr,
+           d->serial + (n > 4 ? n - 4 : 0));
+    return d;
+}
+
 /* Is an unknown device (not Apple, not in accessory mode, not learned as an Android phone) an Android phone? Asked
  * once per plug-in with the Android Open Accessory protocol's version request alone (oneplus_native --query: no
  * switch; until 2026-12-21 every such device got the switch itself). Only a phone is learned, so the menu lists no
  * USB sticks; anything else is left alone until it is unplugged. */
-static int log_has(const char* path, const char* token);
-static struct {
-    int bus, addr, android;
-    unsigned v, p;
-} g_probed[16];
-static int g_probed_n;
-
-static int usb_is_android(const UsbDev* u)
+static int usb_is_android(const UsbDev* u, struct probed* d)
 {
     char bus_text[16], device_text[16], id[16];
     char* args[] = {"./oneplus_native", "--query", bus_text, device_text, 0};
     const long long limit = ms() + 8000;
     Child c;
-    int i;
-    for (i = 0; i < g_probed_n; ++i)
-        if (g_probed[i].bus == u->bus && g_probed[i].addr == u->addr && g_probed[i].v == u->v && g_probed[i].p == u->p)
-            return g_probed[i].android;
-    if (g_probed_n >= 16)
-        return 0;
+    if (d->android >= 0)
+        return d->android;
     snprintf(bus_text, sizeof(bus_text), "%d", u->bus);
     snprintf(device_text, sizeof(device_text), "%d", u->addr);
     snprintf(id, sizeof(id), "%04x:%04x", u->v, u->p);
@@ -535,14 +570,10 @@ static int usb_is_android(const UsbDev* u)
     while (!stopping && alive(&c) && ms() < limit)
         usleep(50000);
     end(&c);
-    g_probed[g_probed_n].bus = u->bus;
-    g_probed[g_probed_n].addr = u->addr;
-    g_probed[g_probed_n].v = u->v;
-    g_probed[g_probed_n].p = u->p;
-    g_probed[g_probed_n].android = log_has("query.log", "AOA_PROTOCOL_OK");
+    d->android = log_has("query.log", "AOA_PROTOCOL_OK");
     printf("[native] USB device %04x:%04x (bus %d device %d): %s\n", u->v, u->p, u->bus, u->addr,
-           g_probed[g_probed_n].android ? "an Android phone" : "no Android phone, left alone");
-    return g_probed[g_probed_n++].android;
+           d->android ? "an Android phone" : "no Android phone, left alone");
+    return d->android;
 }
 
 /* bus and address of the device with this <id> in the last find_phone: 1 = there */
@@ -564,21 +595,17 @@ static int find_phone(int* bus, int* device)
 {
     FILE* f;
     char line[256];
-    int b, result, matches, n, i, j, serials, phones;
+    int b = -1, result = 0, matches = 0, n = 0, i, j;
     UsbDev dev[16];
     unsigned cls[16];
     int have_cls[16];
-    char serial[16][80], product[16][80];
-again:
-    f = popen(g_usb_verbose ? "LD_LIBRARY_PATH=/lib:/usr/lib:/opt/sys/lib usb -v"
-                            : "LD_LIBRARY_PATH=/lib:/usr/lib:/opt/sys/lib usb", "r");
-    b = -1, result = 0, matches = 0, n = 0, serials = 0, phones = 0;
+    char product[16][80];
+    f = popen(USB_TOOL " -v", "r");
     if (!f)
         return 0;
     while (fgets(line, sizeof(line), f)) {
         int d;
         unsigned x;
-        char text[80];
         if (sscanf(line, "USB %d", &b) == 1)
             continue;
         if (sscanf(line, "Device Address : %d", &d) == 1) {
@@ -588,7 +615,7 @@ again:
                 dev[n].v = dev[n].p = 0;
                 cls[n] = 0;
                 have_cls[n] = 0;
-                serial[n][0] = product[n][0] = 0;
+                product[n][0] = 0;
                 ++n;
             }
             continue;
@@ -600,9 +627,6 @@ again:
         else if (sscanf(line, "Product : 0x%x", &x) == 1) {
             dev[n - 1].p = x;
             usb_product(line, product[n - 1], sizeof(product[n - 1]));
-        } else if (sscanf(line, "Serial Number : %79[^\r\n]", text) == 1) {
-            snprintf(serial[n - 1], sizeof(serial[n - 1]), "%s", text);
-            ++serials;
         } else if (!have_cls[n - 1] && sscanf(line, "Class : 0x%x", &x) == 1) {
             cls[n - 1] = x; /* the first Class line is the device class */
             have_cls[n - 1] = 1;
@@ -622,7 +646,7 @@ again:
         else
             g_ignored[i] = g_ignored[--g_ignored_n];
     }
-    for (i = 0; i < g_probed_n;) {   /* ... and the ones asked whether they are Android phones */
+    for (i = 0; i < g_probed_n;) {   /* ... and the ones asked about themselves */
         int seen = 0;
         for (j = 0; j < n; ++j)
             if (dev[j].bus == g_probed[i].bus && dev[j].addr == g_probed[i].addr && dev[j].v == g_probed[i].v &&
@@ -634,13 +658,6 @@ again:
             g_probed[i] = g_probed[--g_probed_n];
     }
 
-    /* the usb tool's plain output without "Serial Number" lines (which it is has not been looked at on a car): with
-     * -v from now on, before anything is learned by vendor and product */
-    if (n && !serials && !g_usb_verbose) {
-        g_usb_verbose = 1;
-        printf("[native] usb: no serial numbers in its plain output: asked with -v from now on\n");
-        goto again;
-    }
     g_phone_present = 0;
     g_unticked_usb = 0;
     g_stick_present = 0;
@@ -654,7 +671,8 @@ again:
         if ((u->v == USB_VENDOR_TPLINK && (u->p == WIFI_STICK_PRODUCT || u->p == WIFI_STICK_PRODUCT2 ||
                                          u->p == WIFI_STICK_T3U_NANO || u->p == WIFI_STICK_T2U_V3 ||
                                          u->p == WIFI_STICK_T2U_PLUS)) ||
-            (u->v == USB_VENDOR_MERCUSYS && u->p == WIFI_STICK_PRODUCT3)) {
+            (u->v == USB_VENDOR_MERCUSYS && u->p == WIFI_STICK_PRODUCT3) ||
+            (u->v == USB_VENDOR_REALTEK && u->p == WIFI_STICK_REALTEK)) {
             g_stick_present = 1;
             continue;
         }
@@ -672,15 +690,19 @@ again:
             const int accessory =
                 u->v == USB_VENDOR_GOOGLE && (u->p == AOA_PRODUCT_ACCESSORY || u->p == AOA_PRODUCT_ACCESSORY_ADB);
             const char* kind = u->v == USB_VENDOR_APPLE ? "iphone" : accessory ? "android" : "";
+            struct probed* d = 0;
             int ticked;
-            ++phones;
-            nbt_usb_id(serial[i], u->v, u->p, id);
-            if (accessory && !strncmp(id, "v18d1p2d0", 9) && g_switched_id[0])   /* no serial: the phone we switched */
+            if (accessory && g_switched_id[0])   /* the phone we switched */
                 snprintf(id, sizeof(id), "%s", g_switched_id);
+            else {
+                d = usb_probed(u);
+                nbt_usb_id(d->serial, u->v, u->p, id);
+                nbt_usb_adopt(NBT_USB_DIR, u->v, u->p, id);
+            }
             ticked = nbt_usb_on(NBT_USB_DIR, id);
             if (!kind[0] && !ticked) {   /* neither an iPhone nor in accessory mode, and not ours: a phone at all? */
                 char name[NBT_NAME_MAX + 1], known[16];
-                if ((nbt_usb_read(NBT_USB_DIR, id, name, known) != 0 || strcmp(known, "android")) && !usb_is_android(u))
+                if ((nbt_usb_read(NBT_USB_DIR, id, name, known) != 0 || strcmp(known, "android")) && !usb_is_android(u, d))
                     continue;
                 kind = "android";
             }
@@ -722,11 +744,6 @@ again:
             found_aoa = u->p;
     }
     g_stick_since = !g_stick_present ? 0 : g_stick_since ? g_stick_since : ms();
-    if (phones && !serials) {
-        static int said;
-        if (!said++)
-            printf("[native] usb -v names no serial numbers either: USB devices are told apart by vendor and product\n");
-    }
     car_iphone_names();
     g_phone_kind = matches != 1                                            ? 0
                    : result == PHONE_CARPLAY || result == PHONE_BRIDGE ? 2
@@ -764,6 +781,107 @@ static int carplay_retry_s(int failures)
 {
     const int s = 2 << (failures > 1 ? failures - 1 : 0);
     return s > 30 ? 30 : s;
+}
+
+/* Unsigned decimal integer after option flag `opt` (e.g. "-b" or "-d") in `s`. */
+static int opt_uint(const char* s, const char* opt, unsigned* v)
+{
+    const size_t n = strlen(opt);
+    const char* p = s;
+    while ((p = strstr(p, opt)) != 0) {
+        if (p == s || p[-1] == ' ' || p[-1] == '\t') {
+            const char* q = p + n;
+            if (*q == ' ' || *q == '\t' || (*q >= '0' && *q <= '9')) {
+                char* end = 0;
+                unsigned long u;
+                while (*q == ' ' || *q == '\t')
+                    ++q;
+                if (*q >= '0' && *q <= '9') {
+                    u = strtoul(q, &end, 10);
+                    if (end != q && (*end == '\0' || *end == ' ' || *end == '\t' || *end == '\r' || *end == '\n')) {
+                        *v = (unsigned)u;
+                        return 1;
+                    }
+                }
+            }
+        }
+        p += n;
+    }
+    return 0;
+}
+
+/* End BMW's pre-boot USB handlers holding this exact bus/device (aoap-switch and io-fs-media -dpfs).
+ * Modeled after cp_usb.c:end_ipod_handlers(): called only when --switch-aa hits EBUSY (code=16) on a known
+ * Android phone, and never touches handlers of other bus:dev addresses, USB sticks, or BT/iPod/qdb services. */
+static int end_android_usb_handlers(int bus, int devno)
+{
+    FILE* f;
+    char line[1024];
+    pid_t pids[8];
+    int n = 0, i, t;
+    if (bus < 0 || devno < 0)
+        return 0;
+    f = popen("pidin arg", "r");
+    if (!f) {
+        logt("USB busy (bus %d device %d): pidin did not run\n", bus, devno);
+        return 0;
+    }
+    while (fgets(line, sizeof(line), f) && n < 8) {
+        unsigned pid = 0, b = 0, d = 0;
+        int consumed = 0, match = 0;
+        char exe[256];
+        const char* base;
+        const char* rest;
+        if (sscanf(line, "%u %255s%n", &pid, exe, &consumed) < 2 || (pid_t)pid == getpid())
+            continue;
+        rest = line + consumed;
+        base = strrchr(exe, '/');
+        base = base ? base + 1 : exe;
+        if (!strcmp(base, "aoap-switch")) {
+            if (opt_uint(rest, "-b", &b) && opt_uint(rest, "-d", &d) &&
+                b == (unsigned)bus && d == (unsigned)devno)
+                match = 1;
+        } else if (!strcmp(base, "io-fs-media") && strstr(rest, "-dpfs")) {
+            const char* dp = strstr(rest, "device=");
+            if (dp) {
+                char* end1 = 0;
+                char* end2 = 0;
+                unsigned long ub = strtoul(dp + 7, &end1, 10);
+                if (end1 != dp + 7 && *end1 == ':') {
+                    unsigned long ud = strtoul(end1 + 1, &end2, 10);
+                    if (end2 != end1 + 1 &&
+                        (*end2 == ':' || *end2 == ',' || *end2 == ' ' || *end2 == '\t' ||
+                         *end2 == '\0' || *end2 == '\r' || *end2 == '\n') &&
+                        ub == (unsigned long)bus && ud == (unsigned long)devno)
+                        match = 1;
+                }
+            }
+        }
+        if (!match)
+            continue;
+        line[strcspn(line, "\r\n")] = 0;
+        logt("USB busy (bus %d device %d): ending the car's handler: %.160s\n", bus, devno, line);
+        pids[n++] = (pid_t)pid;
+        kill((pid_t)pid, SIGTERM);
+    }
+    pclose(f);
+    /* Wait up to 1 s, then SIGKILL. Car 2026-12-30 (F34, 2 boots): both aoap-switch and io-fs-media -dpfs
+     * ignored SIGTERM and only exited on SIGKILL (matching io-fs-media -dipod in cp_usb.c). */
+    for (t = 0; t < 10 && n; ++t) {
+        int alive_any = 0;
+        for (i = 0; i < n; ++i)
+            alive_any |= kill(pids[i], 0) == 0;
+        if (!alive_any)
+            break;
+        usleep(100000);
+    }
+    for (i = 0; i < n; ++i) {
+        if (kill(pids[i], 0) == 0) {
+            logt("USB busy: process %d still there: SIGKILL\n", (int)pids[i]);
+            kill(pids[i], SIGKILL);
+        }
+    }
+    return n;
 }
 
 /* USB reset of the phone through oneplus_native --reset (see oneplus_aoa.c); log of the last one in reset.log */
@@ -1208,7 +1326,52 @@ static Child wifi_spawn(char* const args[])
     return spawn(args, 0, "wifi.log");
 }
 
-static Child g_btlink;   /* nbt_btlink: asks the car's phones, for as long as nbt_iapgate runs */
+static Child g_btlink;   /* nbt_btlink: keeps AAW SDP registered; active mode accepts AAW and polls iAP1 */
+
+static long long g_link_next;   /* it may be started (again) from then on; 0 = not started yet, or ended by us */
+
+/* only while a phone is ticked for wireless: else nothing of ours is in the car's Bluetooth. Every loop calls it, the
+ * wired sessions' too: a tick counts within 2 s */
+static void btlink_up(void)
+{
+    static long long next;
+    char* args[] = {"./nbt_btlink", 0};
+    if (!g_local_wifi || ms() < next)
+        return;
+    next = ms() + 2000;
+    if (wireless_off()) {
+        end(&g_btlink);
+        return;
+    }
+    if (alive(&g_btlink) || ms() < g_link_next)
+        return;
+    if (g_link_next)
+        printf("[native] local wireless: nbt_btlink ended (status %d): again\n", g_btlink.status);
+    g_btlink = spawn(args, 0, "btlink.log");
+    g_link_next = ms() + 10000;
+}
+
+/* Wireless stops: nbt_btlink ends, before the gate. It closes the phones' links and what is still on its way (a connect
+ * answered later would make /dev/IAP1 with no gate in front of it). btlink_up() starts it again, passive. */
+static void btlink_passive(void)
+{
+    if (access(NBT_BTLINK_ACTIVE, F_OK) == 0) {
+        end(&g_btlink);
+        unlink(NBT_BTLINK_ACTIVE);
+        g_link_next = 0;
+    }
+    unlink(NBT_AA_PHONE);
+}
+
+/* the phone of the Android Auto session about to start ("": unknown), for what aa_cryptor_mbedtls.cpp keeps about each one.
+ * Not for a log: people post those */
+static void phone_key(const char* id)
+{
+    if (id[0])
+        setenv("NBT_AA_PHONE_KEY", id, 1);
+    else
+        unsetenv("NBT_AA_PHONE_KEY");
+}
 
 /* seconds since a phone last asked for Android Auto over Bluetooth and has not come yet; -1 = none */
 #define AA_PHONE_S 90
@@ -1259,7 +1422,6 @@ static void nbt_wifi_up(Child* wifi)
  * again after 10 s (nbt_wifi waits for the stick itself; exit 3 = switched off by NBT_WIFI=0: not again). */
 static void local_wifi_up(Child* wifi, Child* gate)
 {
-    static long long link_next;
     static long long gate_next;
     static int source;
     if (source != g_onboard) {   /* the stick came or went: nbt_wifi again, for the other one */
@@ -1276,25 +1438,23 @@ static void local_wifi_up(Child* wifi, Child* gate)
         *gate = spawn(args, 0, "iapgate.log");
         gate_next = ms() + 10000;
     }
-    if (!alive(&g_btlink) && ms() >= link_next) {
-        char* args[] = {"./nbt_btlink", 0};
-        if (link_next)
-            printf("[native] local wireless: nbt_btlink ended (status %d): again\n", g_btlink.status);
-        g_btlink = spawn(args, 0, "btlink.log");
-        link_next = ms() + 10000;
+    if (access(NBT_BTLINK_ACTIVE, F_OK)) {
+        const int fd = open(NBT_BTLINK_ACTIVE, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (fd >= 0)
+            close(fd);
     }
+    btlink_up();
     nbt_wifi_up(wifi);
 }
 
-/* a wired iPhone with the stick plugged in: nbt_wifi stays (or is started) so the wired session can offer its network
- * ("set up over the cable", docs/WIRELESS-LOCAL-WIFI.md); the gate is not needed */
+/* a wired phone with the stick plugged in: nbt_wifi stays (or is started) so the wired session can offer its network
+ * ("set up over the cable", docs/WIRELESS-LOCAL-WIFI.md); the gate is not needed, nbt_btlink is passive */
 static void local_wifi_wired(Child* wifi, Child* gate)
 {
     static long long wifi_next;
-    end(&g_btlink);   /* before the gate: it closes the phone's channel, and until then BMW's iPod driver stays out */
-    unlink(NBT_AA_PHONE);
+    btlink_passive();
     if (alive(gate)) {
-        printf("[native] local wireless: nbt_iapgate stopped (a wired iPhone)\n");
+        printf("[native] local wireless: nbt_iapgate stopped (a wired phone)\n");
         end(gate);
     }
     if (!alive(wifi) && ms() >= wifi_next) {
@@ -1310,11 +1470,11 @@ static void local_wifi_wired(Child* wifi, Child* gate)
 
 static void local_wifi_down(Child* wifi, Child* gate, const char* why)
 {
-    if (!alive(wifi) && !alive(gate) && !alive(&g_btlink))
+    const int was_active = access(NBT_BTLINK_ACTIVE, F_OK) == 0;
+    if (!alive(wifi) && !alive(gate) && !was_active)
         return;
-    printf("[native] local wireless: stopping nbt_wifi, nbt_iapgate and nbt_btlink (%s)\n", why);
-    end(&g_btlink);   /* closes the phone's channel first; the gate last, it keeps BMW's iPod driver out until then */
-    unlink(NBT_AA_PHONE);
+    printf("[native] local wireless: stopping nbt_wifi and nbt_iapgate (%s)\n", why);
+    btlink_passive();   /* the gate last, it keeps BMW's iPod driver out until then */
     end_within(wifi, WIFI_GRACE);
     end(gate);
     unlink(WIFI_SOCKET);
@@ -1409,7 +1569,7 @@ int main(int argc, char** argv)
     int unticked = 0;
     int reconnect = 0; /* the session ended for a new DPI (RECONNECT_FILE): the phone again, not a failed attempt */
     (void)argv;
-    int guard = -1, lock = -1, bus, device, type, attempts = 0, resets = 0;
+    int guard = -1, lock = -1, bus, device, type, attempts = 0, resets = 0, busy_tries = 0, busy_bus = -1, busy_dev = -1;
     long long absent_since = 0;
     int live = 0, wal = 0, gate = 0, hw = 0, res720 = 0, center = 0, ana = 0, right = 0, dmode = 0; /* mode switches */
     int dmode_want60 = 1; /* decoder mode frame rate (its display shape: g_dmode_sharp, layout_session) */
@@ -1744,6 +1904,10 @@ int main(int argc, char** argv)
         knob = spawn(args, 0, "knob.log");
         setenv("LD_LIBRARY_PATH", CINEMO_LIBRARY_PATH, 1);
     }
+    /* Start nbt_btlink early in passive mode so AAW UUID is registered in WICOME SDP as soon as BT boots
+     * (even before HMIReady, or while on USB), preventing Samsung/One UI SDP cache misses. */
+    unlink(NBT_BTLINK_ACTIVE);
+    btlink_up();
 
     /* decoder mode at boot (car 2026-11-18): with the phone already plugged in, nbt_decoder started ~19 s after boot
      * (our plugin starts the service as soon as iDrive loads it) showed its first pictures from 23 s on, and from
@@ -1804,6 +1968,7 @@ int main(int argc, char** argv)
     /* ---- one Android Auto session per loop pass ---- */
     while (!stopping && alive(&lease)) {
         const int held = alive(&carplay);   /* started while iDrive booted, waiting for CARPLAY_HOLD: that iPhone */
+        btlink_up();
         /* Optional HMI gate (file gate.mode in the runtime directory): the phone is only touched after the Android Auto
          * page in the HMI was opened, which creates /fs/ram3/nbt-aa-request (see src/idrive/aa_entry_plugin.cpp). */
         if (gate && access(HMI_REQUEST_FILE, F_OK)) {
@@ -1861,6 +2026,7 @@ int main(int argc, char** argv)
                 args[na++] = "--wireless-local";
                 args[na] = 0;
                 step("Wireless: Android phone found, starting Android Auto");
+                phone_key(sess_bt);
                 capture = spawn(args, 0, logname);
                 report("running", session);
                 next_poll = ms() + 2000;
@@ -1952,9 +2118,9 @@ int main(int argc, char** argv)
             end(&carplay);
             unlink("/fs/ram3/nbt-aa-bt-off");
             unlink("/fs/ram3/nbt-cp-bt-wait");
-            unlink(NBT_CP_SESSION);
             unlink("/fs/ram3/nbt-aa-phonecall");
-            if (!stopping && !aa_came)   /* the phone is already on its way to our Wi-Fi */
+            /* aa_came: the phone is already on its way to our Wi-Fi; an iPhone's session is over: it may come back at once */
+            if (unlink(NBT_CP_SESSION) && !stopping && !aa_came)
                 sleep(2);
             continue;
         }
@@ -1973,6 +2139,8 @@ int main(int argc, char** argv)
                                                                            : "no Wi-Fi stick");
         if (!type) {
             attempts = 0;
+            busy_tries = 0;
+            busy_bus = busy_dev = -1;
             /* gone for more than 10 s: really unplugged (a USB reset of ours only makes it vanish for a moment) */
             if (!absent_since)
                 absent_since = ms();
@@ -2018,6 +2186,7 @@ int main(int argc, char** argv)
             unticked = 0;
             while (!stopping && alive(&carplay) && alive(&ndec)) {
                 usleep(200000);
+                btlink_up();
                 if (type == PHONE_BRIDGE)
                     keep_wireless(session);
                 else
@@ -2112,13 +2281,40 @@ int main(int argc, char** argv)
             end(&sw);
             if (stopping)
                 break;
-            /* no AOA answer at all: not an Android phone (USB stick, other device): leave it alone until it is unplugged */
+            /* no AOA answer: distinguish EBUSY (pre-boot OEM handler holding the port) from non-Android devices */
             if (!log_has("switch.log", "AOA_PROTOCOL_OK")) {
+                char busy_tok[40];
+                snprintf(busy_tok, sizeof(busy_tok), "AOA_ATTACH_FAILED code=%d", EBUSY);
+                if (log_has("switch.log", busy_tok)) {
+                    if (bus != busy_bus || device != busy_dev) {
+                        busy_bus = bus;
+                        busy_dev = device;
+                        busy_tries = 0;
+                    }
+                    if (++busy_tries <= 3) {
+                        int released = end_android_usb_handlers(bus, device);
+                        logt("AOA switch busy (%d of 3, bus %d device %d, released %d handler(s)): retrying\n",
+                             busy_tries, bus, device, released);
+                        usleep(300000);
+                        continue;
+                    }
+                    logt("AOA switch still busy after 3 tries (bus %d device %d): replug required\n", bus, device);
+                    ignore_dev(bus, device, found_v, found_p);
+                    report("replug_required", session);
+                    busy_tries = 0;
+                    busy_bus = busy_dev = -1;
+                    sleep(1);
+                    continue;
+                }
                 ignore_dev(bus, device, found_v, found_p);
                 report("unsupported_device", session);
+                busy_tries = 0;
+                busy_bus = busy_dev = -1;
                 sleep(1);
                 continue;
             }
+            busy_tries = 0;
+            busy_bus = busy_dev = -1;
             sleep(1);
             if (find_phone(&bus, &device) != PHONE_ACCESSORY) {
                 ++attempts;
@@ -2217,6 +2413,7 @@ int main(int argc, char** argv)
                     setenv("NBT_VID_INSETS", access("/var/opt/hmi/data/rw/NbtAndroidAutoRT/mini-screen", F_OK) == 0
                                                  ? "0,240,40,40" : "0,240,0,0", 1);
                 step("Android Auto: connecting");   /* oneplus_native goes on (aa_video_capture.cpp, the core) */
+                phone_key(sess_usb);
                 capture = spawn(args, 0, capname);
             }
             report("running", session);
@@ -2226,6 +2423,7 @@ int main(int argc, char** argv)
                 while (!stopping && alive(&capture) && (dmode ? alive(&ndec) : alive(&http)) &&
                        (live || dmode || (alive(&decoder) && (hw || alive(&frames))))) {
                     usleep(200000);
+                    btlink_up();
                     keep_reported(session);
                     if (sess_usb[0] && !nbt_usb_on(NBT_USB_DIR, sess_usb)) {
                         unticked = 1;
@@ -2321,6 +2519,7 @@ int main(int argc, char** argv)
 done:
     end(&carplay);
     local_wifi_down(&wifi, &iapgate, "the service stops");
+    end(&g_btlink);
     /* nbt_decoder stays for the next service run (keep_decoder) */
     if (dmode && alive(&ndec))
         kept = 1;

@@ -13,9 +13,10 @@ There is no installer for this build on GitHub. The install steps and downloads 
 |---|---|---|---|
 | **M View by distance:** the cluster keeps Engine / EDC / Steering until a turn is near | Settings > Navigation > M View > Show directions | Always show directions | Yes, parked and driving |
 | **M View by speed:** a second, longer distance at higher speed | Same page > At higher speed, Higher speed from | Same distance, 60 mph | Driven and seemed fine, no log yet |
-| **Miles or kilometres** on the M View page, round numbers in either | Same page > Units | As set in iDrive | Not yet |
+| **Miles or kilometres** on the M View page, round numbers in either | Same page > Units | As set in iDrive | The car reports miles and the plugin reads that. The menu itself: not checked yet |
 | **Delay after switching to M View:** the readout stays for 3 to 10 seconds first | Same page > Delay after switch | Off | Yes, parked and driving |
-| **Lanes in the cluster while the HUD is on** | Automatic | On | **Not yet**, only on the PC |
+| **Lanes in the cluster while the HUD is on** | Automatic | On | Yes, parked, with 3, 5 and 8 lanes. The newer position for wide rows: not yet |
+| **Lanes on the HUD** | Automatic | On | **Not yet**, only on the PC |
 | **Oil temperature until warm:** a small box over the phone's picture | Settings > Display > Overlay > Oil temp until warm | Off | An earlier version of the box worked. The value isn't proven (see below) |
 | **Bigger sound packages:** a test for [issue 408](https://github.com/valinet/nbt-aacp/issues/408), to see if they save CPU time (Nunovaz9117's idea) | Empty file `audio-8192` in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/`, then restart | Off | **Not yet** |
 
@@ -36,12 +37,15 @@ Everything about it: [docs/M-VIEW.md](docs/M-VIEW.md), in its own branch [m-view
 Code: [near_turn.hpp](src/android_auto/knob/near_turn.hpp) has the distance and speed logic with no car code in it, [nbt_cluster.cpp](src/android_auto/knob/nbt_cluster.cpp) uses it, and [m_car.h](src/idrive/m_car.h) has the VIN check. All values are in [docs/SETTINGS.md](docs/SETTINGS.md#m-view).
 
 ### Delay after switching to M View
-I switch to M2 to overtake, and that is when I want the readout. The directions stood there for about half a second first. That is fixed, but not tested in the car yet. So it stays for a few seconds before directions may cover it. Within 300 m of a turn the directions come at once.
+I switch to M2 to overtake, and that is when I want the readout. The directions stood there for about half a second first. Now it is only a very short blink (tested parked). So it stays for a few seconds before directions may cover it. Within 300 m of a turn the directions come at once.
 
 ### Lanes in the cluster while the HUD is on
 With the HUD on and the directions in the cluster, the picture goes into the areas `0x05` / `0x06`, which show about 145 x 120. The lane row sits at y 128 to 160, so it was cut off completely.
 
 When there are lanes, the whole picture is now drawn at 0.66 of its size, which puts the row at y 89 to 110. A wide row also moves to the left. Without lanes, nothing changes. This part isn't limited to M cars.
+
+### Lanes on the HUD
+On the HUD the lane row sat at y 82 to 103, and my HUD shows nothing there. With lanes, the picture on the HUD is now drawn at 0.47 instead of 0.66, so the arrow is smaller and the row sits at y 58 to 73. The speed limit sign moves up a little with it. Without lanes, nothing changes. Not tested in a car yet.
 
 ### Oil temperature until warm
 A small box in the top right corner shows the oil temperature with a bar, and goes away once it reaches 176 °F or 80 °C, whichever unit you pick. The idea is to know when the engine is ready to be driven hard.
@@ -51,9 +55,9 @@ With the same setting on, the box comes back in red when the coolant reaches 243
 **Don't rely on it yet.** In my car, the oil and coolant values were the same both times I compared them, cold and warm, so the number may really be the coolant, which warms up faster than the oil.
 
 ## What it is based on
-- The main build's [pre-release 199](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.29.199-6cc5944b).
+- The main build's [pre-release 210](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.30.210-8335a3a7).
 - It already has the HUD and cluster arrow fixes by [logisk](https://github.com/logisk) and [ghreyy59](https://github.com/ghreyy59) from [#396](https://github.com/valinet/nbt-aacp/pull/396). My part in those was the trace and the car tests in [discussion 268](https://github.com/valinet/nbt-aacp/discussions/268).
-- [Every change compared with pre-release 199](https://github.com/Deadlesszombie/nbt-aacp/compare/6cc5944b044577652a05a47e9c30e4c977719ed2...test-build)
+- [Every change compared with pre-release 210](https://github.com/Deadlesszombie/nbt-aacp/compare/8335a3a701dc3208a65b350b2723714e38d8bf9a...test-build)
 
 Lanes, M View and the oil box don't depend on each other. The plan is to offer the lanes to the main build first, then M View, each as its own pull request. The oil box may follow once the value is proven.
 
@@ -276,18 +280,19 @@ The same model can have different ones, so go by the picture, not by the car. Th
 
 Only for wireless. With a cable, skip this.
 
-### Buy one of these six
+### Buy one of these seven
 
 | Works? | Adapter | USB ID | |
 |:---:|---|:---:|---|
 | ![works](https://img.shields.io/badge/works-2ea44f?style=flat-square) | **TP-Link Archer T3U** | `2357:012d` | Fast |
 | ![works](https://img.shields.io/badge/works-2ea44f?style=flat-square) | **TP-Link Archer T3U Nano** | `2357:012e` | Fast and tiny |
 | ![works](https://img.shields.io/badge/works-2ea44f?style=flat-square) | **Mercusys MA30N** | `2c4e:010a` | Fast and tiny |
+| ![works](https://img.shields.io/badge/works-2ea44f?style=flat-square) | **No-name sticks with an RTL8812BU** | `0bda:b812` | Fast, check the USB ID: they come with other chips too |
 | ![works](https://img.shields.io/badge/works-2ea44f?style=flat-square) | **TP-Link Archer T2U Nano** | `2357:011e` | Slower but enough, tiny, the one most people here use |
 | ![works](https://img.shields.io/badge/works-2ea44f?style=flat-square) | **TP-Link Archer T2U v3** | `2357:011f` | The same chip as the T2U Nano |
 | ![works](https://img.shields.io/badge/works-2ea44f?style=flat-square) | **TP-Link Archer T2U Plus** | `2357:0120` | The same chip as the T2U Nano, with an antenna |
 
-All six do CarPlay and Android Auto. Plug it into the car's USB port and leave it there. No driver to install.
+All seven do CarPlay and Android Auto. Plug it into the car's USB port and leave it there. No driver to install.
 
 ### Don't buy these
 
@@ -300,7 +305,7 @@ All six do CarPlay and Android Auto. Plug it into the car's USB port and leave i
 
 > [!TIP]
 > **Not sure which one you have?** Makers change the chip without changing the name. Plug it into a Windows PC: Device Manager →
-> the adapter → Properties → Details → **Hardware Ids**. It has to show one of the six IDs, for example `USB\VID_2357&PID_012D`.
+> the adapter → Properties → Details → **Hardware Ids**. It has to show one of the seven IDs, for example `USB\VID_2357&PID_012D`.
 
 **No adapter at all?** Then the NBT's own Wi-Fi is used. It needs the car's Wi-Fi antenna, which many cars don't have, and is
 slower. Setting it up, and what to do when it doesn't connect: **[docs/WIRELESS.md](docs/WIRELESS.md)**.
@@ -312,6 +317,11 @@ slower. Setting it up, and what to do when it doesn't connect: **[docs/WIRELESS.
 > Experimental software that modifies the vehicle's head unit. It may cause an inoperable head unit, unexpected
 > restarts, or loss of camera, parking assistance and other functions. Read the
 > [disclaimer](#disclaimer-and-limitation-of-liability) and the [known limitations](#known-limitations) first.
+
+> [!NOTE]
+> **Your antivirus may call the Windows installer a trojan and delete it.** We take it for a false alarm: older releases that used to
+> be fine are hit now too. Leave your antivirus on and use the [Python version](installer/README.md#without-the-app-windows-macos-linux),
+> the same installer as plain text. [What we know, and how to check your download](docs/TROUBLESHOOTING.md#your-antivirus-says-the-installer-is-a-trojan).
 
 **Pick your way.** Both end up the same. The newest builds are marked **Pre-release** on the
 [Releases](../../releases) page: more fixes, tried in fewer cars.
@@ -332,7 +342,7 @@ slower. Setting it up, and what to do when it doesn't connect: **[docs/WIRELESS.
   **Install with SRM (without REMOTE_HMI coding)** in the installer instead ([new too](docs/SRM.md)).
 - **Leave TERMINAL_UI as it is.** It isn't needed, and switching it on turned the iDrive screen black in several cars until the old
   coding was put back.
-- **A good, short USB data cable** for the phone, or [one of the six adapters](#wi-fi-adapters).
+- **A good, short USB data cable** for the phone, or [one of the seven adapters](#wi-fi-adapters).
 - **For the USB stick way:** a stick you can erase (FAT32).
 - **For the network way:** an ENET cable to the OBD port, and **SSH root access** to the NBT. Unlock it once with
   FeatureInstaller and a feature code, with a USB file made by HU Tool, or through the
@@ -340,35 +350,31 @@ slower. Setting it up, and what to do when it doesn't connect: **[docs/WIRELESS.
 
 ### With a USB stick
 
-1. **Download the installer** from [Releases](../../releases/latest) (the `.exe`) and start it.
-2. Set **Method** to **USB stick**, choose the stick, and leave **Slot** on *the one not running (default)*.
-   **Format the drive as FAT32 first** erases everything on the stick. Tick **Install with SRM** only if REMOTE_HMI isn't
-   coded: the stick works without it too.
-3. Click **Write USB update**. The stick now holds `UPD12345.BIN`.
+1. **Download the installer** from [Releases](../../releases/latest) (the `-windows.zip`, up to 2026.12.29.199 the `.exe`), unpack it
+   and start `NBT-AndroidAuto-Installer.exe` in it. [Your antivirus says it's a trojan?](docs/TROUBLESHOOTING.md#your-antivirus-says-the-installer-is-a-trojan)
+2. Plug in the stick: the installer finds it by itself. Tick **Install with SRM** only if REMOTE_HMI isn't coded.
+3. Click **Write USB update**. If the stick isn't FAT32 the installer asks first, and formatting erases everything on it. The stick
+   now holds `UPD12345.BIN`.
 4. In the car, plug it in and open <kbd>MENU</kbd> → **Settings** → **Software update**. iDrive then reports an error, such as
-   "Operation currently not available": that's expected, the files are already on the head unit by then.
+   "Operation currently not available": that's expected, the files are already on the head unit by then. If
+   nothing is installed after the restart, do it the other way round: open that page first, then plug the stick in.
 5. **Take the stick out and restart the head unit.** Lock the car, keep the key away from it and wait until the Start/Stop button
-   and the light switch are dark, 10 to 30 minutes to be sure. Then turn the ignition on. With an ENET cable it's quicker, and
-   that needs no SSH: [all ways to restart it](docs/TROUBLESHOOTING.md#restarting-the-head-unit).
+   and the light switch are dark, 10 to 30 minutes to be sure. Then turn the ignition on. With an ENET cable it's quicker: click
+   **Reboot head unit** in the installer, that needs no SSH ([all ways to restart it](docs/TROUBLESHOOTING.md#restarting-the-head-unit)).
 6. Go on with [After installing](#after-installing).
 
 ### Over the network cable (SSH)
 
-1. **Download the installer** from [Releases](../../releases/latest) (the `.exe`).
+1. **Download the installer** from [Releases](../../releases/latest) (the `-windows.zip`, up to 2026.12.29.199 the `.exe`) and unpack it.
 2. **Connect the laptop** with the ENET cable and turn the ignition on. The car's battery should be well charged: if it's
    low, don't start.
-3. **Start the installer** and fill in the window:
+3. **Start the installer** and choose **Network cable (SSH)**. After a few seconds it shows whether the car is connected and whether
+   SSH is open. Enter the NBT's root **Password**.
 
-   | Field | What to enter |
-   |---|---|
-   | **NBT IP address** | `169.254.199.99` is already there. After a restart the NBT sometimes picks another `169.254.x.x` address |
-   | **Port** | `22`, or `31` if you unlocked SSH with HU Tool |
-   | **User** and **Password** | `root` and the NBT's root password |
-   | **Slot** | Leave it on *the one not running (default)* |
+   The address and the port are found by themselves. **Advanced** has them, the user and the slot, if you ever need them.
 
-4. **Click Install / Update** and wait a few minutes, until the last line says **Done. Now restart iDrive …** If it stops with an
-   error, click it again: it carries on where it stopped ([all messages](docs/TROUBLESHOOTING.md#installer-messages)).
-5. Click **Reboot head unit**.
+4. **Click Install / Update** and wait a few minutes, until it asks whether to restart the head unit now: **Yes**. If it stops with
+   an error, click it again: it carries on where it stopped ([all messages](docs/TROUBLESHOOTING.md#installer-messages)).
 
 ### After installing
 
@@ -397,7 +403,7 @@ the place of BMW's Online Entertainment row). It also opens by itself the first 
 |---|---|
 | <kbd>BACK</kbd>, hold | Goes back to the iDrive screen you came from |
 | <kbd>BACK</kbd>, short press | Back inside the phone |
-| <kbd>MENU</kbd> | iDrive's main menu. The phone keeps running |
+| <kbd>MENU</kbd> | iDrive's main menu (the phone keeps running), or the phone's home screen if you set it so |
 | <kbd>MEDIA</kbd>, <kbd>TEL</kbd>, <kbd>NAV</kbd> | That iDrive screen, or the phone's app if you set it so |
 | <kbd>OPTION</kbd> | The option panel with **Settings** |
 | Controller: turn, tilt, push | Moves around the phone's screen |
@@ -414,7 +420,7 @@ Hold <kbd>BACK</kbd> → press <kbd>OPTION</kbd> → **Settings**. The ones most
 | stop an iPhone on the cable from dropping out | **Connections** → Wired → Limit supplied power for connected device |
 | get music when there is none | **Sound** → Playback method → Legacy (F6), then restart |
 | swipe on the iDrive Touch controller | **Interaction** → Use controller touchpad in CarPlay / Android Auto |
-| open the phone's apps with <kbd>MEDIA</kbd>, <kbd>TEL</kbd>, <kbd>NAV</kbd> | **Interaction** → Forward controller buttons when a session is running |
+| open the phone's apps with <kbd>MEDIA</kbd>, <kbd>TEL</kbd>, <kbd>NAV</kbd>, or its home screen with <kbd>MENU</kbd> | **Interaction** → Forward controller buttons when a session is running |
 | switch the arrows in the cluster and the HUD on or off | **Navigation** → Show directions in cluster / HUD |
 
 [![Every setting explained](https://img.shields.io/badge/Every%20setting%20explained-5b7083?style=for-the-badge)](docs/SETTINGS.md)
@@ -456,7 +462,7 @@ cluster](docs/TROUBLESHOOTING.md#retrofitted-6wb-no-arrows). Until then the big 
    the phone.
 
 Installed with a USB stick, without SSH? Tick System → Developer Options → **Enable SSH and SFTP on port 8000** in the car, then
-use port `8000`, user `admin` and password `admin` in the installer (not tried in a car yet).
+choose **Network cable (SSH)** in the installer, user `admin` (under **Advanced**) and password `admin` (not tried in a car yet).
 
 <a name="documentation"></a>
 ## <img src="docs/images/icons/docs.svg" width="28" align="top" alt=""> Documentation

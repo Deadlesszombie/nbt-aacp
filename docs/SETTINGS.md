@@ -44,7 +44,7 @@ Options marked **\*** take effect after a restart (**System** > **Reboot**). You
 | Hold BACK button to open CarPlay / Android Auto | Off: <kbd>BACK</kbd> works only as in normal iDrive. | On |
 | Hold steering wheel voice button for Siri / Gemini | Off: it stays BMW voice control. | On |
 | Use controller touchpad in CarPlay / Android Auto | Swipe up or down to turn, left or right to tilt, double tap to push. | Off |
-| Forward controller buttons when a session is running | <kbd>MEDIA</kbd>, <kbd>TEL</kbd>, <kbd>NAV</kbd> and a long press of the controller open the phone's music, phone, navigation app or home screen. <kbd>TEL</kbd> only when no phone is connected to iDrive over Bluetooth. | None |
+| Forward controller buttons when a session is running | <kbd>MEDIA</kbd>, <kbd>TEL</kbd> and <kbd>NAV</kbd> open the phone's music, phone or navigation app, <kbd>MENU</kbd> and a long press of the controller its home screen. With <kbd>MENU</kbd> ticked, hold <kbd>BACK</kbd> for iDrive. <kbd>TEL</kbd> only when no phone is connected to iDrive over Bluetooth. | None |
 | BMW app should | What the car icon in CarPlay / Android Auto does: Send BACK, Send MENU, Shortcut 8 or Do nothing. | Send BACK |
 
 ## Navigation
@@ -55,6 +55,7 @@ Options marked **\*** take effect after a restart (**System** > **Reboot**). You
 | Show speed limit | Waze only: the speed limit sign on Waze's map next to the arrow, while the map is on screen. It's the map's limit, not the car's own sign. | Off |
 | M View | M cars only, with a 6WA-extended cluster and a head-up display: when the directions may cover the cluster's Engine / EDC / Steering readout while M view is on the HUD (below). | |
 | Mute audio when announcing navigation | The same option as in Sound. | Off |
+| Music in navigation | How loud the music stays during a navigation prompt or system sound, 0 to 100 % in 5 % steps. Greyed out while the music is muted instead. | 25 % |
 | Offer CarPlay / Android Auto data from vehicle's GPS \* | The phone's maps take the car's position instead of the phone's GPS. CarPlay also gets the car's speed and, where the car gives wheel and yaw data, a position in tunnels ([details](CARPLAY.md#the-cars-gps)). | Off |
 | Dead reckoning | What was learned of your car's wheels and turns for tunnels. **Reset dead reckoning learning** starts again. Greyed out without the option above. | |
 
