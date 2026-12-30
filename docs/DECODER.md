@@ -273,9 +273,13 @@ What is known about leaving the wait out (BainHAMMER, F34 with NBT_G14024I,
 [#408](https://github.com/valinet/nbt-aacp/issues/408#issuecomment-8216561285), three cold starts on 2026-12-30):
 
 - `nbt_decoder` started at 27.9, 31.1 and 35.7 s, before `HMIReady` (38 to 41 s), and nothing stalled. That was with `--hw`,
-  which has no `VideoFrame`; the stall of 2026-11-18 was with the CPU decoding and a start at 19 s. Not known: `--hw` that early.
-- An Android phone that was on the cable from the start was asked at 16 to 18 s, did not switch, and was then left alone until it was
-  plugged in again. `switch.log` says why; it was not in those logs.
+  which has no `VideoFrame`; the stall of 2026-11-18 was with the CPU decoding and a start at 19 s.
+- A fourth start began at 23.0 s, 14 s before `HMIReady`: picture from 26.3 s, one hitch in the first 5 s (up to 0.8 s for one picture),
+  then even, 0 errors. One start in one car.
+- An Android phone that is on the cable from the start does not switch, with the wait or without it, and is then left alone until it is
+  plugged in again: BMW's `aoap-switch` and `io-fs-media -dpfs` hold it (`AOA_ATTACH_FAILED code=16`, busy, in `switch.log`). With those
+  two ended for that bus and device it switched at the second try, both ways
+  ([their test](https://github.com/valinet/nbt-aacp/issues/408#issuecomment-8219195984)). Not in our code yet.
 
 ## FFmpeg build
 
