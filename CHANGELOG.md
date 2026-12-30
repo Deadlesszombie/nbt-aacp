@@ -96,6 +96,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   buffers away while the car still used them, and the decoder crashed (MrMobbss's eight core dumps, #348): host.
 - **Less load at the start with 2012 software.** It has no Online Entertainment, and we looked for it 20 times in a row, 2 to 4 s of
   full CPU each, just while CarPlay was starting (MrMobbss's logs, #348): host.
+- **The plug-in starts with SRM on NBT_C12341I.** That software has one coding feature where newer ones have two, and we gave up
+  without the second (found and fixed by lorent8, #379, discussion 278, test build by logisk): car (F10 525d from 2012, also after two
+  restarts).
 - **Android Auto starts.** It refused every phone, because two BMW programs it wants out of the way don't exist there (found
   in f20bmw2013's logs, JayJay3071/nbt-android-auto #269): host.
 
