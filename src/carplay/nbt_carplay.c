@@ -494,7 +494,7 @@ static int wireless_local(struct iap2_carplay* cp)
     web_start();
     cp_step(STEP_BOARD_READY, "Wireless: Wi-Fi \"%s\" ready", up.ssid);
     cp_step(STEP_WAIT_PHONE, "Wireless: waiting for a phone over Bluetooth");
-    say("wireless: Wi-Fi \"%s\" (%s), channel %u, our address %s; head unit Bluetooth %s", up.ssid, devid,
+    say("wireless: Wi-Fi \"%s\" (CarPlay knows the car as %s), channel %u, our address %s; head unit Bluetooth %s", up.ssid, devid,
         cp->channel, cp->address, g_opt.bt_id);
     /* the iPhone over the car's Bluetooth (iAP2 there first), or straight over Wi-Fi: an iPhone set up over the cable
      * joins our network by itself and answers the connect request (cp_mdns.c); whichever comes first.
