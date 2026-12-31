@@ -37,7 +37,11 @@ int __wrap_open(const char* path, int flags, ...)
     return __real_open(path, flags, 0644);
 }
 
-#define US_CAR "{\"units\":{\"airPressure\":3,\"consumption\":3,\"date\":2,\"distance\":2,\"fuel\":3,\"temperature\":2,\"time\":1}}"
+/* as an F82 from the US sends it (2026-12-31): its fuel is 1, litres, beside mpg */
+#define US_CAR                                                                                                            \
+    "{\"units\":{\"airPressure\":3,\"consumption\":3,\"date\":2,\"time\":1,\"temperature\":2,\"fuel\":1,\"distance\":2,"                 \
+    "\"speedometerDigital\":2,\"sportPower\":2,\"sportTorque\":2,\"electricConsumption\":1}}"
+#define UK_CAR "{\"units\":{\"consumption\":2,\"distance\":2,\"fuel\":1,\"temperature\":1}}"
 #define EU_CAR "{\"units\":{\"airPressure\":1,\"consumption\":1,\"date\":1,\"distance\":1,\"fuel\":1,\"temperature\":1,\"time\":2}}"
 #define CDS(cons, cu, speed, su, v)                                                                                       \
     "driving.averageConsumption {\"averageConsumption\":{\"averageConsumption1\":9,\"averageConsumption2\":" cons            \
@@ -50,6 +54,7 @@ static void test_which(void)
 {
     static const struct { const char *car, *set; Units want; } t[] = {
         {"", "", {1, 1, 1, 1}},           {US_CAR, "", {3, 2, 3, 2}},   {EU_CAR, "", {1, 1, 1, 1}},
+        {UK_CAR, "", {2, 2, 1, 1}}, {"{\"units\":{\"consumption\":1,\"fuel\":3}}", "", {1, 1, 3, 1}},
         {US_CAR, "metric\n", {1, 1, 1, 1}}, {EU_CAR, "us\n", {3, 2, 3, 2}}, {"", "uk\n", {2, 2, 1, 1}},
         {US_CAR, "furlong\n", {3, 2, 3, 2}}, {"{\"units\":{\"distance\":2,\"fuel\":9,\"temperature\":0}}", "", {1, 2, 1, 1}}};
     for (size_t i = 0; i < sizeof(t) / sizeof(t[0]); ++i) {
