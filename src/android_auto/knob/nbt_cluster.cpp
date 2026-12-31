@@ -2704,7 +2704,7 @@ int main(int argc, char** argv) {
                             v.insert(v.end(), l.begin(), l.end());
                         }
                         g_xf = g_hud05;   // hud-6wa-05: the same picture at the HUD's size
-                        const bool hudLanes = g_plain6wa && g_hud05 && !g_hudLine && !lanes.empty();
+                        const bool hudLanes = g_plain6wa && g_hud05 && !g_hudLine && !lanes.empty() && lanesFit();
                         if (g_hud05 && !g_hudLine) {   // the row comes and goes during a route
                             g_hudScale = hudLanes ? cdetect::kHudLaneScale : kHudFoundScale;
                             g_hudCx = kHudFoundCx; g_hudCy = hudLanes ? cdetect::kHudLaneCy : kHudFoundCy;

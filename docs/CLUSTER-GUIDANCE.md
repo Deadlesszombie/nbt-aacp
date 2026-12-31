@@ -155,7 +155,7 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
   8 lanes). It shows about x 21 to 154 whole and fades out beside that, so a wide row ends at x 153: host.
   An F33 names a new size at each move but never sends the word (268), so whichever changed last counts, and the word is
   asked for again after a new size: car (F33).
-  The HUD's size is then `0.66,58,45`, which fits on an F34, an F82 and two F32s (69, 70, 240, 45). With lanes it is
+  The HUD's size is then `0.66,58,45`, which fits on an F34, an F82 and two F32s (69, 70, 240, 45). With lanes and `lanes-fit` it is
   `0.47,58,31.5` there: the row lay at y 82 to 103, where the F82's HUD shows nothing: host.
   `hud-6wa-05` still forces the HUD's size and place.
 - A 6WA-extended gets "route guidance active" without the file `guidance-active`; `guidance-active-off` keeps it away.
@@ -176,7 +176,7 @@ remove it with `rm`, then restart the head unit.
 | `guidance-active` | Only for a 6WA-full: a 6WA-extended gets this signal without the file. A 6WA (with or without a HUD) that shows nothing of ours while BMW's navigation is off: at each show the plug-in sends the cluster BMW's "route guidance active" (NavStd 52/00 fkt 276, Status 01), at each hide 00, as BMW's navigation does at a route's start and end. BainHAMMER's F34 6WA + HUD (discussion [69](https://github.com/valinet/nbt-aacp/discussions/69)): 01 opened the HUD's guidance (iDrive's HUD navigation on) or the cluster's (off), parked; not driven yet. Read at each show, empty file |
 | `guidance-active-off` | A 6WA-extended never gets that signal |
 | `cluster-f15-hud` | The 6WA-full's layout, without asking the cluster (it is taken by itself when the cluster answers 286 x 150 for area 0x15) |
-| `lanes-fit` | A 6WA-extended with a head-up display on: the lanes are made to fit where the F82 shows them (268), in the cluster (above). Without it (or `m-car`) nothing changes, as no other car has been looked at |
+| `lanes-fit` | A 6WA-extended with a head-up display on: the lanes are made to fit where the F82 shows them (268), in the cluster and on the HUD (above). Without it (or `m-car`) nothing changes, as no other car has been looked at |
 | `cluster-f15-hud-off` | A 6WA stays on the 6WA-extended's layout, whatever its function list and answers say (`cluster-f15-hud` wins over it) |
 | `hud.on` | 6WB with a head-up display: without the file the guidance goes to the cluster and the HUD once the HUD's terminal answers (asked at the start, 3 s and 10 s later). One line `0101 02 0 both` (device, instance, road sign pictures 0 / 1, `both` / `hud` = the HUD only / `auto` = the HUD while it is switched on, then the arrow's scale in percent and its move in x and y) changes it; empty means those values. Nothing on a 6WA |
 
