@@ -883,8 +883,9 @@ static int cds_value(const char* text, const char* name, const char* key, double
 
 /* ---- units of the info box and the oil box ("Units" in Display > Overlay) ----
  * decoder.units in the package: "metric", "us" or "uk"; none: as set in iDrive, from CDS vehicle.units, which the HMI
- * plugin keeps in UNITS_FILE ({"units":{"consumption":3,"distance":2,"fuel":3,"temperature":2,...}}, numbers as in
+ * plugin keeps in UNITS_FILE ({"units":{"consumption":3,"distance":2,"fuel":1,"temperature":2,...}}, numbers as in
  * BimmerGestalt's AAIdrive, CDSValues.kt); what the car does not say is metric, as the box was before.
+ * That US F82 says fuel 1 (litres) beside mpg, miles and F (2026-12-31), so with US mpg the tank is in US gallons.
  * The car's averages come in the unit set in iDrive, with that unit's number beside them (a US F82, 2026-12-29:
  * averageConsumption2 20.3 "unit":3, averageSpeed2 32.1 "unit":2: mpg and mph). The cluster's averages are taken to be in
  * the same unit. The other values are taken as metric whatever is set: range (448 with 45 l in that car), the tank, the
@@ -913,7 +914,8 @@ static void units_set(const char* car, const char* set)
     static const Units metric = UNITS_METRIC, us = {U_MPG_US, 2, U_GAL_US, 2}, uk = {U_MPG_UK, 2, U_LITRE, 1};
     const Units said = {unit_in(car, "consumption", U_KM_L), unit_in(car, "distance", 2),
                         unit_in(car, "fuel", U_GAL_US), unit_in(car, "temperature", 2)};
-    const Units c = {said.cons ? said.cons : U_L100, said.dist ? said.dist : 1, said.fuel ? said.fuel : U_LITRE,
+    const Units c = {said.cons ? said.cons : U_L100, said.dist ? said.dist : 1,
+                     said.cons == U_MPG_US ? U_GAL_US : said.fuel ? said.fuel : U_LITRE,
                      said.temp ? said.temp : 1};
     const Units* const by_hand = !strncmp(set, "metric", 6) ? &metric : !strncmp(set, "us", 2) ? &us
                                  : !strncmp(set, "uk", 2) ? &uk : 0;
