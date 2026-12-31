@@ -903,7 +903,7 @@ bool cdsNum(const char* t,const char* key,double* v){
     return e!=p+n;
 }
 // miles or kilometres, as the driver set iDrive: {"units":{ ... "distance":2 ... }}, 1 kilometres, 2 miles (BimmerGestalt's CDS
-// list; not seen in a car yet). For the menu's M View page only (settings.hpp milesNow); without a value: kilometres
+// list; 2 in a US F82, 2026-12-31). For the menu's M View page only (settings.hpp milesNow); without a value: kilometres
 bool onUnits(void*,const bmw::BasicString<unsigned short>& v){
     char text[512];cdsText(v,text,sizeof(text));
     double d=0;
