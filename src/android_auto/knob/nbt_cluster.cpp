@@ -2796,13 +2796,14 @@ int main(int argc, char** argv) {
                         const bool numberHere = n.exitNo > 0 && n.exitNo < 100 && isRoundabout(big) &&
                                                 (ringNumber || ((kind == gv::kFar || kind == gv::kLg) &&
                                                                 gv::exitNumberAt(numberOn, kind == gv::kFar, at)));
+                        const bool hudLanes = g_plain6wa && g_hud05 && !g_hudLine && !lanes.empty() && lanesFit();
                         const size_t laneFrom = v.size();   // the lane row is not moved by cluster-6wa-tune
                         if (g_plain6wa && !lanes.empty()) {   // BMW's lane row in its strip, with the picture (one gvDraw:
-                            const gv::Items l = gvLaneItems(g_gv[0], lanes);   // a 6WA's items count from 0 in it)
+                            gv::Items l = gvLaneItems(g_gv[0], lanes);   // a 6WA's items count from 0 in it)
+                            if (hudLanes) gv::laneRowOnHud(g_gv[0], l);
                             v.insert(v.end(), l.begin(), l.end());
                         }
                         g_xf = g_hud05;   // hud-6wa-05: the same picture at the HUD's size
-                        const bool hudLanes = g_plain6wa && g_hud05 && !g_hudLine && !lanes.empty() && lanesFit();
                         if (g_hud05 && !g_hudLine) {   // the row comes and goes during a route
                             g_hudScale = hudLanes ? cdetect::kHudLaneScale : kHudFoundScale;
                             g_hudCx = kHudFoundCx; g_hudCy = hudLanes ? cdetect::kHudLaneCy : kHudFoundCy;
