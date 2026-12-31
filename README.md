@@ -25,6 +25,8 @@ There is no installer for this build on GitHub. The install steps and downloads 
 - `m-car`: this is an M car. M View and the lanes, as in my car.
 - `lanes-fit`: only the lanes, for any 6WA-extended with a HUD.
 
+How to set them up, check them and remove them again, and what to report: [m-car](docs/M-VIEW.md#setting-up-the-file-m-car) and [lanes-fit](docs/CLUSTER-GUIDANCE.md#trying-the-lanes-beside-a-hud-in-another-car-lanes-fit).
+
 The M View page also shows by itself if iDrive gives the plugin a VIN that begins with `WBS`. In my car it only gives the last part of the VIN, so I have the `m-car` file. M View does nothing until you set a distance or a delay.
 
 ## Why, and how it works
