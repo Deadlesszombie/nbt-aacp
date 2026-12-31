@@ -67,6 +67,26 @@ In the one car looked at so far (F82) iDrive does not give the plug-in a whole V
 By hand, with an empty file in the folder above: `m-car` (it is one of BMW M's) or `m-car-off` (it is none, for a head unit out of
 an M car). `m-car` wins over `m-car-off`, and both over the VIN.
 
+### Setting up the file `m-car`
+
+Only in an M car with a 6WA-extended and a HUD, with a build that has this change, and only if Settings > Navigation has no **M View** row.
+
+1. Parked: Settings > System > Developer Options > **Enable web interface on port 8000**.
+2. Laptop on the ENET cable: open `http://169.254.199.99:8000/`, log in (`admin` / `admin` unless you changed it), open **Terminal** and type:
+
+   ```
+   touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/m-car
+   ls -l /var/opt/hmi/data/rw/NbtAndroidAutoRT/m-car
+   ```
+
+   The second line has to show the file, with size 0. Its name has no ending, and nothing goes into it.
+3. Leave the Navigation page and open it again: **M View** is there. Nothing changes until you pick a distance or a delay in it.
+4. To go back to how it was: `rm /var/opt/hmi/data/rw/NbtAndroidAutoRT/m-car`
+
+The file stays over restarts and updates of the plug-in. It does nothing in a build without this change.
+
+Useful to report: the car, its year, whether the row was there without the file, and whether the readout comes back far from a turn.
+
 ## How it works
 
 All of it is in `nbt_cluster`, once per pass of its main loop (100 ms), and only on a 6WA without the colour layout.
