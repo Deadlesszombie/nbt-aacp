@@ -193,7 +193,8 @@ its parameters (offset 0x0c) without any copy on the CPU. With `--hw`:
   the library's layout: the offsets are those `h264BSP2NVVA` (libnmsdk 0x34d90) reads, checked by running that
   function in an emulator on what `hw_bsp_fill()` writes (every field and reference came out as VDPAU's).
 - The stream is configured for decoder type 3 (H.264, `NVVADecoderCreate` with 16 references) at the coded size with
-  20 surfaces. FFmpeg's frames carry handles 1-20; the first picture decoded into a handle takes a surface from the
+  as many surfaces as its reference count asks for, 12 to 20 (`hw_surfaces()`; always 20 until 2026-12-31, 28 MB of video memory at
+  1280x720). FFmpeg's frames carry a handle for each; the first picture decoded into a handle takes a surface from the
   library (surface `-1`: taken and kept), later ones reuse it. References are rows of a table (8 bytes per row, the
   surface first) indexed by handle. The three pictures between decoder and display hold their frames, so FFmpeg does
   not decode into a surface that may still be shown.
@@ -206,7 +207,7 @@ its parameters (offset 0x0c) without any copy on the CPU. With `--hw`:
   from the already-open hardware stream, `nbt_decoder` pauses the display thread, releases held frame references, aborts
   the subpicture, saves `CVideo + 0x15c` (the 8-bit KD frame sequence counter), calls `VideoConfigure` again on the
   existing `g_car.stream` (`CNvVideoKDWM::OnVideoConfigure` runs `CVideo::Destroy()` to replace the `NVVADecoder`,
-  20 NV24 surfaces, mixer and subpicture without touching the `kdCreateStreamNV` stream or the 1280x480 output buffers),
+  NV24 surfaces, mixer and subpicture without touching the `kdCreateStreamNV` stream or the 1280x480 output buffers),
   restores `CVideo + 0x15c`, replaces the 1-layer mixer, re-applies `SetVideoSource`/`SetVideoDestination`, and reopens
   the subpicture overlay. No head-unit reboot is needed.
 - If the car refuses the decoder at the start, the CPU path takes over in the same run. If decoding never works
@@ -226,7 +227,7 @@ its parameters (offset 0x0c) without any copy on the CPU. With `--hw`:
   500 ms with no card, 1000 ms otherwise; the key-frame path keeps 500 / 2500 ms), and copies the surface on the priority-8 reader thread before releasing the frame immediately:
   - turn-card-only samples use `nvvaMemfetch2D` directly on the top half of the luma fields (300 KB at 1280x480 vs
     900 KB full-frame; car-proven ~21 ms each vs ~59 ms full-frame);
-  - speed-limit samples (`decoder.speedlimit`) run every 2.0 s (or immediately while confirming a new sign) using
+  - speed-limit samples (`decoder.speedlimit`) run every 500 ms (150 ms while confirming a new sign) using
     `NVVAVideoSurfaceGetBits` mode 0 (NV12 via `memcpy`, ~58 ms) + cached-RAM de-interleave into `g_sn.uv` (< 0.5 ms;
     car 2026-12-16 showed mode 1 YV12 took 129 ms because `libnmsdk` `0x6e440` does byte-by-byte reads from the
     uncached GPU staging buffer);
@@ -269,6 +270,19 @@ Shown at boot before about 34-40 s, the picture stalls for good: every `VideoFra
   plugin keeps the request and takes it at 40 s.
 
 Plugged in later, nothing waits.
+
+What is known about leaving the wait out (BainHAMMER, F34 with NBT_G14024I,
+[#408](https://github.com/valinet/nbt-aacp/issues/408#issuecomment-8216561285), three cold starts on 2026-12-30):
+
+- `nbt_decoder` started at 27.9, 31.1 and 35.7 s, before `HMIReady` (38 to 41 s), and nothing stalled. That was with `--hw`,
+  which has no `VideoFrame`; the stall of 2026-11-18 was with the CPU decoding and a start at 19 s.
+- A fourth start began at 23.0 s, 14 s before `HMIReady`: picture from 26.3 s, one hitch in the first 5 s (up to 0.8 s for one picture),
+  then even, 0 errors. One start in one car.
+- An Android phone that is on the cable from the start does not switch, with the wait or without it, and is then left alone until it is
+  plugged in again: BMW's `aoap-switch` and `io-fs-media -dpfs` hold it (`AOA_ATTACH_FAILED code=16`, busy, in `switch.log`). With those
+  two ended for that bus and device it switched at the second try, both ways
+  ([their test](https://github.com/valinet/nbt-aacp/issues/408#issuecomment-8219195984)). `native_service` does that now
+  (`end_android_usb_handlers`, PR 508).
 
 ## FFmpeg build
 
@@ -421,17 +435,18 @@ setting for it. Until 2026-12-28 there were three (page 64, `decoder.volpill`, `
   leaves brings it back); only while the phone's window is shown (on iDrive's own pages iDrive's popup is visible).
 - Both looks: a pill 344x56 with fully rounded ends at y 14, in the columns beside the phone's navigation bar (left /
   right-hand drive aware), narrower down to 300 px where there is less room, nowhere below that. In it the speaker
-  (crossed out when muted, a handset during a call) and the track, eased to its new level. No text. Clear of the frame
+  (crossed out when muted, a handset during a call) and the level, eased to its new value. Clear of the frame
   rate box at full width; in a split screen it may cover it (the box is whole again when it leaves).
-- CarPlay (and while no phone is known yet), after iOS's volume bar: centred, a 12 px track filled up to the level, no
-  handle, and up to three waves at the speaker, by the level. Night: white on near-black, the empty part (72,72,74). Day:
-  near-black (28,28,30) on white, the empty part (209,209,214).
+- CarPlay (and while no phone is known yet), after iOS's volume bar: centred, the pill itself is the bar. White up to the
+  level, the rest near-black (28,28,30) and a third see-through; the speaker with up to three waves, by the level, on the
+  left and the level in percent on the right (none when muted), each dark on the white and white on the dark. The same by
+  day and night: one of the two parts shows on any map (mecombat's photos of a light and a dark one, discussion 386).
 - Android Auto, after Material 3 Expressive's slider: 11 px (`VAA_SHIFT`) from the centre toward the bar (not past the
   bar), so that it stays clear of the turn banner on the bar's side and the media card on the other side of Android
   Auto's wide layout at the top of the map; a 16 px track with a filled part, a thin handle and an empty part with a stop
   dot at its end. Night: light blue (168,199,250), blue-grey (62,71,89), a white handle and icon on near-black. Day
   (Material's light scheme): blue (11,87,208), pale blue (211,227,253), a near-black icon and handle on white.
-- Day is what the session tells the phone (`day_night.h`, the same rule as `aa_video_capture.cpp` `car_night`: "Suggested
+- Android Auto's day is what the session tells the phone (`day_night.h`, the same rule as `aa_video_capture.cpp` `car_night`: "Suggested
   Appearance" Always Light / Always Dark, else the headlights in Automatic), read from `color-scheme` and
   `/fs/ram3/nbt-aa-night` each time the popup comes in; night, no answer or no file is the dark look. It follows what the
   car tells the phone, not what the phone shows (its own setting may keep it dark or light).

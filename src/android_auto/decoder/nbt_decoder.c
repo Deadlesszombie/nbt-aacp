@@ -147,7 +147,7 @@ enum { NV_INIT = 0, NV_OPEN = 2, NV_CLOSE = 3, NV_CONFIGURE = 4, NV_FRAME = 5, N
        NV_STREAM_DESTROY = 20 };
 enum { FORMAT_NV12 = 1, PICTURE_FRAME = 3, BUFFERS = 3, SURFACES = 4 };
 /* hardware decoding: CConfVideo decoder type 3 = H.264 (NVVADecoderCreate with 16 reference frames), the library's
- * most surfaces (1-20); our handles 1..HW_HANDLES stand for them in FFmpeg's VDPAU frames */
+ * most surfaces (1-20); our handles 1..g_hw.surfaces stand for the stream's in FFmpeg's VDPAU frames */
 enum { DECODER_H264 = 3, HW_HANDLES = 20, HW_GIVE_UP = 10 };
 
 static void* nv_method(void* obj, int index) { return (*(void***)obj)[index]; }
@@ -300,6 +300,8 @@ static AVFrame* g_frame;
 static struct {
     int active;                       /* this stream is decoded by the car */
     int failed;                       /* not for this program any more: the CPU path */
+    int surfaces;                     /* the car has this many for the stream (hw_surfaces) */
+    int taken;                        /* so many given out, one for each new handle; lost when that picture failed */
     int reconf_first;                 /* log the first picture decoded after an in-place stream reconfigure */
     AVVDPAUContext* ctx;
     void* surf[HW_HANDLES + 1];       /* the car's surface for each handle, 0 = none yet */
@@ -452,7 +454,7 @@ static void display_sync(void);
  * picture); out_h = the height of those buffers (the window shows a whole buffer), h for the whole picture */
 static void car_release(int streamed);
 static unsigned long g_turn;       /* the stream's buffer for the next picture */
-static int g_handed_back;          /* a stream of this process was closed before (stream_back) */
+static int g_handed_back;          /* a stream of this process was closed before */
 enum { CVIDEO_CAPTURE_AT = 0x5c };
 
 static int car_stream_with(int w, int h, uint32_t decoder, uint32_t surfaces, const struct rect* source,
@@ -500,7 +502,7 @@ static int car_stream_with(int w, int h, uint32_t decoder, uint32_t surfaces, co
     nv_unlock(nvl);
     if (r < 0) {
         say("video: VideoStreamCreate failed 0x%08x", r);
-        car_release(0);
+        car_release(-1);
         return -1;
     }
     const struct rect all = {0, 0, (uint32_t)w, (uint32_t)h};
@@ -553,13 +555,22 @@ static void window_set(int show)
  * restart the service, plug it in: the next nbt_decoder's stream (same id) showed garbage and the head unit went
  * down. streamed: 1 VideoStreamCreate worked; 2 and the program goes on (stream_back): in the order of BMW's own
  * dev-nvideocapture then, the buffers back from the window server first. Without that the next stream stopped after a few
- * pictures (VideoDecode 0x80110053; PCichowczyc's F11, discussion 120) */
+ * pictures (VideoDecode 0x80110053; PCichowczyc's F11, discussion 120). -1 VideoStreamCreate failed, maybe only because it took
+ * longer than decoder.timeout: the library goes on with it and reads our buffers. VideoClose waits for that, so it comes first
+ * (2012 software, MrMobbss's F10, issue 348: eight cores alike, with buffers[0] already 0) */
 static void car_release(int streamed)
 {
     void* nv = g_car.nv;
     int r1 = 0, r2 = 0, r3 = 0;
     const int nvl = nv_lock();
-    if (streamed == 2)
+    if (streamed < 0) {
+        r3 = ((nv_handle_fn)nv_method(nv, NV_CLOSE))(nv, g_car.stream);
+        if (r3 < 0) {
+            say("video: VideoStreamCreate still runs (close 0x%08x), ending", r3);
+            _exit(3);
+        }
+        g_car.stream = 0;
+    } else if (streamed == 2)
         ((nv_handle_fn)nv_method(nv, NV_STREAM_FLUSH))(nv, g_car.stream);
     else if (streamed)
         r1 = ((nv_handle_fn)nv_method(nv, NV_STREAM_DESTROY))(nv, g_car.stream);
@@ -577,6 +588,7 @@ static void car_release(int streamed)
     nv_unlock(nvl);
     g_car.stream = 0;
     g_car.ready = 0;
+    g_handed_back = 1;
     say("video: stream closed (stream 0x%08x, buffers 0x%08x, close 0x%08x)", r1, r2, r3);
 }
 
@@ -1163,12 +1175,18 @@ static int shape_samples(int col, int row, double inset)
         }
     return in;
 }
+/* sampled only at the corners: between them a pixel is as the one before it, or above it. Every pixel sampled took 0.5 to
+ * 0.7 s, with the picture waiting for it at each return from a camera (logs 2026-12-26, 2026-12-28) */
 static void corner_mask(void)
 {
-    for (int row = 0; row < g_panel.h; ++row)
-        for (int col = 0; col < g_panel.w; ++col) {
-            g_corner[row * g_panel.w + col] = (uint8_t)(shape_samples(col, row, 0) * 255 / 16);
-            g_inner[row * g_panel.w + col] = (uint8_t)(shape_samples(col, row, 1) * 255 / 16);
+    const int W = g_panel.w, H = g_panel.h;
+    for (int row = 0; row < H; ++row)
+        for (int col = 0; col < W; ++col) {
+            const int i = row * W + col, back = col > PANEL_RADIUS && col < W - PANEL_RADIUS   ? 1
+                                                : row > PANEL_RADIUS && row < H - PANEL_RADIUS ? W
+                                                                                               : 0;
+            g_corner[i] = back ? g_corner[i - back] : (uint8_t)(shape_samples(col, row, 0) * 255 / 16);
+            g_inner[i] = back ? g_inner[i - back] : (uint8_t)(shape_samples(col, row, 1) * 255 / 16);
         }
 }
 
@@ -1640,7 +1658,7 @@ static void box_take(void)
 
 /* ---- the volume popup (user 2026-11-27) ----
  * iDrive's own volume popup is behind Android Auto's / CarPlay's picture, so ours is drawn into it: a small bar at the
- * top, clear of the phone's navigation bar, in the look of the phone's own (nbt_volume_aa.h), light in the car's day.
+ * top, clear of the phone's navigation bar, in the look of the phone's own (nbt_volume_aa.h), Android Auto's light in the car's day.
  * The level comes from /fs/ram3/nbt-aa-volume, one line "<number> <level> <maximum> <muted 0/1> <type>", written by
  * nbt_knob from the audio master's volume status (MOST 20/00 C08) on every step (the number counts up, so the same
  * level again, at the maximum, shows the popup too). Type 2 = the call's volume (the keys during a call, car 2026-12-01).
@@ -1691,6 +1709,8 @@ static void vol_draw(void)
         vaa_base(&is.g, is.muted, is.type, base);
     was = is;
     memcpy(g_vol_px, base, (size_t)is.g.w * is.g.h);
+    if (g_carplay && !g_vol.muted && g_vol.max > 0)
+        vaa_percent(&is.g, (g_vol.level * 100 + g_vol.max / 2) / g_vol.max, g_vol_px);
     vaa_bar_at(&is.g, g_vol.disp_fill >> 4, g_vol_px);
 }
 
@@ -1880,7 +1900,7 @@ static void vol_policy(long long now)
                 g_vol.muted = muted;
                 g_vol.type = type;
                 if (g_vol.fade == 0) {
-                    g_vol_day = vol_day();   /* its colours, this time */
+                    g_vol_day = !g_carplay && vol_day();   /* its colours, this time (CarPlay's look has one set) */
                     g_vol.disp_fill = vol_target() * 16;
                     g_vol.fade = 1;
                     g_vol.until = now;
@@ -3759,6 +3779,11 @@ static void window_policy_locked(void)
             window_set(show);
     }
     g_win.shown = show;
+    if (show) {   /* the display thread sleeps while hidden, and a still screen sends no picture that wakes it */
+        pthread_mutex_lock(&g_box.lock);
+        pthread_cond_signal(&g_box.posted);
+        pthread_mutex_unlock(&g_box.lock);
+    }
     g_win.refresh_at = now + 2000;
     panel_policy();
 }
@@ -3856,6 +3881,8 @@ static VdpStatus hw_render(VdpDecoder decoder, VdpVideoSurface target, VdpPictur
         g_hw.table[2 * i + 1] = 0;
     }
     void* surface = g_hw.surf[target] ? g_hw.surf[target] : (void*)-1;
+    if (!g_hw.surf[target] && ++g_hw.taken > g_hw.surfaces)
+        hw_give_up("no surface left after failed pictures");
     g_hw.pts += 1000000 / STREAM_FPS;
     const long long t0 = now_us();
     const int nvl = nv_lock();
@@ -3889,11 +3916,22 @@ static void hw_release(void* opaque, uint8_t* data)
     g_hw.in_use[(intptr_t)opaque] = 0;
 }
 
+/* how many surfaces the stream can need: its references, the picture being decoded, the one FFmpeg keeps against errors, three
+ * between decoder and display, two for the screen reader. At least 12, a few to lose: VideoDecode takes one out of the library's
+ * queue for each new handle, does not give it back when the decoding fails and waits for ever on an empty queue (OnVideoDecode
+ * in libnmsdk; g_hw.taken). Always 20 until 2026-12-31, 28 MB of video memory at 1280x720: a car with no more than that left
+ * refused the decoder, and with the CPU decoding the head unit restarted (discussion 537). 47 logs: 4 to 8 in use */
+static int hw_surfaces(const AVCodecContext* avctx)
+{
+    const int n = avctx->refs + 7;
+    return n < 12 ? 12 : n < HW_HANDLES ? n : HW_HANDLES;
+}
+
 static int hw_get_buffer(AVCodecContext* avctx, AVFrame* frame, int flags)
 {
     if (frame->format != AV_PIX_FMT_VDPAU)
         return avcodec_default_get_buffer2(avctx, frame, flags);
-    for (int h = 1; h <= HW_HANDLES; ++h) {
+    for (int h = 1; h <= g_hw.surfaces; ++h) {
         if (g_hw.in_use[h])
             continue;
         frame->buf[0] = av_buffer_create(&g_hw.token[h], 1, hw_release, (void*)(intptr_t)h, 0);
@@ -3903,14 +3941,14 @@ static int hw_get_buffer(AVCodecContext* avctx, AVFrame* frame, int flags)
         frame->data[3] = (uint8_t*)(intptr_t)h;
         return 0;
     }
-    say("hw: all %d surfaces in use", HW_HANDLES);
+    say("hw: all %d surfaces in use", g_hw.surfaces);
     return AVERROR(ENOMEM);
 }
 
 /* Reconfigure the already-open hardware INvVideo stream in-place for a new coded resolution (e.g. CarPlay 1280x480
  * <-> Android Auto 1280x720) without touching the KD/WAL stream or its RGB output buffers.
  * Verified in libnmsdk.so (2014): CNvVideoKDWM::OnVideoConfigure calls CVideo::Destroy() when already configured,
- * cleanly freeing the old NVVADecoder, mixer, 20 NV24 surfaces and subpicture surface while leaving the KD stream
+ * cleanly freeing the old NVVADecoder, mixer, NV24 surfaces and subpicture surface while leaving the KD stream
  * (CVideo + 0x130), buffer map (+0x140), m_streamCreated (+0x158) and output buffers intact. OnVideoConfigure resets
  * the 8-bit KD frame sequence counter at CVideo + 0x15c (used by OnVideoRenderFrame's _NVVAOffsetAcquireRelease), so
  * we preserve it around VideoConfigure to avoid "buffer increment mismatch" in nvkdserver. */
@@ -3929,6 +3967,7 @@ static void surfaces_drop(void)
     }
     memset(g_hw.surf, 0, sizeof(g_hw.surf));
     memset(g_hw.table, 0, sizeof(g_hw.table));
+    g_hw.taken = 0;
     g_hw.in_a_row = 0;
 }
 
@@ -3938,7 +3977,7 @@ static int car_reconfigure_hw(int w, int h, int pic_w, int pic_h)
     const struct rect source = {0, 0, (uint32_t)pic_w, (uint32_t)rows};
     const struct rect destination = {0, 0, (uint32_t)g_car.buf_w, (uint32_t)g_car.out_h};
     const struct conf_video conf = {(uint32_t)w, (uint32_t)h, 1.0f, (float)STREAM_FPS, 0, DECODER_H264, 0, 0, 0,
-                                    50000000u, 0, HW_HANDLES, STREAM_ID};
+                                    50000000u, 0, (uint32_t)g_hw.surfaces, STREAM_ID};
     void* nv = g_car.nv;
     uint32_t* const seq_slot = (uint32_t*)((uint8_t*)g_car.stream + CVIDEO_SEQ_AT);
 
@@ -3993,12 +4032,14 @@ static enum AVPixelFormat hw_get_format(AVCodecContext* avctx, const enum AVPixe
     while (*f != AV_PIX_FMT_NONE && *f != AV_PIX_FMT_VDPAU)
         ++f;
     if (*f == AV_PIX_FMT_VDPAU && !g_hw.failed && !g_opt.bench) {
-        const int w = avctx->coded_width, h = avctx->coded_height;
-        if (g_car.ready && g_hw.active && (w != g_car.w || h != g_car.h)) {
+        const int w = avctx->coded_width, h = avctx->coded_height, surfaces = hw_surfaces(avctx);
+        if (g_car.ready && g_hw.active && (w != g_car.w || h != g_car.h || surfaces > g_hw.surfaces)) {
+            g_hw.surfaces = surfaces;
             if (car_reconfigure_hw(w, h, avctx->width, avctx->height) != 0)
                 return AV_PIX_FMT_NONE;
         }
         if (!g_car.ready) {
+            g_hw.surfaces = surfaces;
             const int rows = shown_rows(avctx->height);
             const struct rect source = {0, 0, (uint32_t)avctx->width, (uint32_t)rows};
             /* only some rows shown (--rows): buffers of just those rows, so they are copied 1:1 and the window shows
@@ -4009,10 +4050,10 @@ static enum AVPixelFormat hw_get_format(AVCodecContext* avctx, const enum AVPixe
             const struct rect whole = {0, 0, (uint32_t)w, (uint32_t)h};
             say("hw: stream %dx%d (picture %dx%d, %d rows shown), profile %d level %d: asking the car to decode it", w, h,
                 avctx->width, avctx->height, rows, avctx->profile, avctx->level);
-            int r = car_stream_with(w, h, DECODER_H264, HW_HANDLES, &source, &destination, direct ? rows : h);
+            int r = car_stream_with(w, h, DECODER_H264, (uint32_t)surfaces, &source, &destination, direct ? rows : h);
             if (r != 0 && direct) {
                 say("hw: the car refused %dx%d buffers, trying %dx%d (the rows scaled twice)", w, rows, w, h);
-                r = car_stream_with(w, h, DECODER_H264, HW_HANDLES, &source, &whole, h);
+                r = car_stream_with(w, h, DECODER_H264, (uint32_t)surfaces, &source, &whole, h);
             }
             if (r != 0) {
                 say("hw: the car did not take the decoder, decoding on the CPU");
@@ -4097,7 +4138,6 @@ static void stream_back(void)
     g_win.shown = 0;
     g_win.last_picture = 0;
     car_release(2);
-    g_handed_back = 1;
     g_hw.active = 0;
     g_hw.reconf_first = 1;
     display_resume();
@@ -4180,6 +4220,11 @@ static void decode(uint8_t* data, size_t size)
     g_stat.decode_us += dt;
     if (dt > g_stat.decode_max)
         g_stat.decode_max = dt;
+    if (g_hw.active && hw_surfaces(g_dec) > g_hw.surfaces) {   /* more references at the same size: only a new parser asks */
+        key_wanted();                                           /* for the format again (hw_get_format), at the next key frame */
+        decoder_reset();
+        return;
+    }
     if (r < 0) {
         ++g_stat.errors;
         return;
