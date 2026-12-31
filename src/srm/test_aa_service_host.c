@@ -223,6 +223,23 @@ int main(void)
     write_str(AA_SVC_REQUEST, "install auto\n", 0644);
     check("another version does", aa_service_process() == AA_SVC_INSTALLED && aa_svc_valid_slot('a'));
 
+    /* 9. That second go fails to install, or goes into the other slot: the mark stays where it was */
+    reset_root();
+    stage_package("v8\n", 0);
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("v8 first install", aa_service_process() == AA_SVC_INSTALLED);
+    write_str(AA_SVC_RT "/slot-a/unproven", "", 0644);
+    stage_package("v8\n", 0);
+    (void)unlink(AA_SVC_DIR "/slot/libNbtAndroidAutoMain.so");
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("a package without its library: not installed", aa_service_process() == AA_SVC_ERROR);
+    check("and slot a keeps its mark", !aa_svc_valid_slot('a'));
+    write_str(AA_SVC_RT "/slot", "b\n", 0644);   /* b was picked last, but is empty */
+    stage_package("v8\n", 0);
+    write_str(AA_SVC_REQUEST, "install auto\n", 0644);
+    check("into slot b", aa_service_process() == AA_SVC_INSTALLED && aa_svc_valid_slot('b'));
+    check("slot a still keeps its mark", !aa_svc_valid_slot('a'));
+
     aa_svc_rm_rf(ROOT);
     printf("%d checks, %d failed\n", g_n, g_fail);
     return g_fail != 0;

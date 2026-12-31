@@ -255,9 +255,8 @@ static int aa_svc_skip_redundant_install(char target_slot, int is_auto)
                 strcmp(slot_ver, staged_ver) == 0) {
                 char again[512];
                 (void)snprintf(again, sizeof(again), "%s/slot-%c/again", AA_SVC_RT, s);
-                (void)snprintf(path, sizeof(path), "%s/slot-%c/unproven", AA_SVC_RT, s);
-                return aa_svc_valid_slot(s == 'a' ? 'b' : 'a') || aa_svc_exists(again) ||
-                       rename(path, AA_SVC_DIR "/slot/again") != 0;   /* goes into the slot with the rest */
+                return aa_svc_valid_slot(s == 'a' ? 'b' : 'a') || aa_svc_exists(again) ||   /* into the slot with the rest */
+                       close(open(AA_SVC_DIR "/slot/again", O_WRONLY | O_CREAT, 0644)) != 0;
             }
         }
     }
