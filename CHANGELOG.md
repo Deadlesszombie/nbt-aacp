@@ -306,6 +306,11 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 
 ### Installer and web page
 
+- **A first install that was cut off goes on again from the same stick.** If the car went to sleep or the head unit was reset before
+  the new version had run its 2 minutes, it counted as broken, and with nothing in the other slot the stick was turned down every
+  time after that, without a word. The same version now gets one more try (found by 445990772, discussion 545): host.
+- **Our own restart within those 2 minutes can't make the version look broken.** The note that it was no crash is on the flash
+  before the head unit resets, not only in memory (445990772, 545): host.
 - **Save Logs no longer says the running version is "not running yet"** after an installation from a USB stick that was left
   in: iDrive unpacks the stick again at the next start, and that copy is dropped (BainHAMMER, #408): host.
 - **The Windows installer is a zip with a folder now, not one `.exe`.** Defender and Bitdefender took the single file, which unpacked
