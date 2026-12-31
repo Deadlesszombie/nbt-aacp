@@ -177,13 +177,13 @@ this empty file is there:
 
    The second line has to show the file, with size 0. Its name has no ending, and nothing goes into it.
 3. No restart. Web page > Cluster > What the cluster shows > **Manual**, a turn, distance 200 m, **Add a lane** three times and tick
-   the lanes. Look with the directions in the cluster while the HUD is on.
+   the lanes. Look on the HUD, and with the directions in the cluster while the HUD is on.
 4. To go back to how it was: `rm /var/opt/hmi/data/rw/NbtAndroidAutoRT/lanes-fit`
 
 The file stays over restarts and updates of the plug-in. It does nothing in a build without this change.
 
 Useful to report: the car, its year and cluster, whether it has the HUD, and a photo with 3 and one with 8 lanes, each with and
-without the file. Is the arrow whole, are all lanes there, does anything touch the car's own signs? Crop the photos to the display.
+without the file, for the HUD and for the cluster. Is the arrow whole, are all lanes there, does anything touch the car's own signs? Crop the photos to the display.
 
 ## Options
 
