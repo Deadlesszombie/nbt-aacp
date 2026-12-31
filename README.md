@@ -52,19 +52,19 @@ With the HUD on and the directions in the cluster, the picture goes into the are
 When there are lanes, the whole picture is now drawn at 0.66 of its size, which puts the row at y 89 to 110. A wide row also moves to the left. Without lanes, nothing changes, and without the file neither.
 
 ### Lanes on the HUD
-On the HUD the lane row sat at y 82 to 103, and my HUD shows nothing there. With lanes, the picture on the HUD is now drawn at 0.47 instead of 0.66, so the arrow is smaller and the row sits at y 58 to 73. The speed limit sign moves up a little with it. Without lanes, nothing changes. Not tested in a car yet.
+On the HUD the lane row sat at y 82 to 103, and my HUD shows nothing there. With lanes, the picture on the HUD is now drawn at 0.47 instead of 0.66, so the arrow is smaller and the row sits at y 58 to 73. The speed limit sign moves up a little with it. Without lanes, nothing changes. In the car the arrow and 8 lanes were whole (December 31), but BMW's grey for the row came out as an orange band on the HUD. The row is white now, which is newer and not seen in the car yet.
 
 ### Oil temperature until warm
 A small box in the top right corner shows the oil temperature with a bar, and goes away once it reaches 176 °F (80 °C). It's a single checkbox now, and the unit is the one of the info box. The idea is to know when the engine is ready to be driven hard.
 
-With the same setting on, the box comes back in red when the coolant reaches 243 °F (117 °C) or the oil 302 °F (150 °C). Those limits are from BMW's manual for the N55, I found none for my S55. It's not tested in a car, it only shows over the phone's picture, and it doesn't replace the car's own warning.
+With the same setting on, the box comes back in red when the coolant reaches 243 °F (117 °C) or the oil 289 °F (143 °C). Those are the lowest limits I found in BMW's manuals (N20, N54, N55), I found none for my S55. The red box has never come up in my car, it only shows over the phone's picture, and it doesn't replace the car's own warning.
 
-**Don't rely on it yet.** In my car, the oil and coolant values were the same both times I compared them, cold and warm, so the number may really be the coolant, which warms up faster than the oil.
+On a cold start the oil read 109 °F while the coolant was already at 136 °F (December 31), so it is a value of its own.
 
 ### Units of the info box and the oil box
 The trip and vehicle box of the main build always wrote km, km/h, L/100km and °C. It didn't convert the averages though: my car sends them in the units set in iDrive, so 20.3 mpg stood there as 20.3 L/100km and 32.1 mph as 32.1 km/h.
 
-Now the box and the oil temperature follow iDrive's units by default (the car says them in `vehicle.units`), or you pick US, UK or Metric. In a car set to metric nothing changes. Range, tank, temperatures and speed are taken as metric values from the car and converted. Whether the trip distance comes in miles or in km in a car set to miles still has to be compared with iDrive's trip page. The average speed in the cluster's overlay menu stays in km/h.
+Now the box and the oil temperature follow iDrive's units by default (the car says them in `vehicle.units`), or you pick US, UK or Metric. In a car set to metric nothing changes. My car says miles, mpg and °F but liters for the fuel, so with US mpg the tank is shown in gallons (this part is newer and not seen in the car yet). Range, tank, temperatures and speed are taken as metric values from the car and converted. Whether the trip distance comes in miles or in km in a car set to miles still has to be compared with iDrive's trip page. The average speed in the cluster's overlay menu stays in km/h.
 
 ## What it is based on
 - The main build's [pre-release 215](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.31.215-01e6d7f4).
@@ -76,11 +76,11 @@ This branch has everything together. Each change also has its own branch on the 
 
 | Branch | What's in it | Needs | Tested in my car? |
 |---|---|---|---|
-| [lanes-in-cluster](https://github.com/Deadlesszombie/nbt-aacp/tree/lanes-in-cluster) | Lanes in the cluster while the HUD is on | Nothing | Yes, parked. The newer position for wide rows: not yet |
-| [lanes-on-hud](https://github.com/Deadlesszombie/nbt-aacp/tree/lanes-on-hud) | Lanes on the HUD | lanes-in-cluster | Not yet |
-| [m-view](https://github.com/Deadlesszombie/nbt-aacp/tree/m-view) | M View by distance and speed, the delay, miles or kilometres | Nothing | Yes. The speed part has no log yet |
-| [overlay-units](https://github.com/Deadlesszombie/nbt-aacp/tree/overlay-units) | Units of the info box | Nothing | Not yet |
-| [oil-temperature](https://github.com/Deadlesszombie/nbt-aacp/tree/oil-temperature) | The oil box and its red warning | overlay-units | An earlier version. The value isn't proven |
+| [lanes-in-cluster](https://github.com/Deadlesszombie/nbt-aacp/tree/lanes-in-cluster) | Lanes in the cluster while the HUD is on | Nothing | Yes, parked and on a drive |
+| [lanes-on-hud](https://github.com/Deadlesszombie/nbt-aacp/tree/lanes-on-hud) | Lanes on the HUD | lanes-in-cluster | Yes. The white color instead of orange: not yet |
+| [m-view](https://github.com/Deadlesszombie/nbt-aacp/tree/m-view) | M View by distance and speed, the delay, miles or kilometres | Nothing | Yes, all parts, on a drive |
+| [overlay-units](https://github.com/Deadlesszombie/nbt-aacp/tree/overlay-units) | Units of the info box | Nothing | US yes. Automatic with gallons: not yet |
+| [oil-temperature](https://github.com/Deadlesszombie/nbt-aacp/tree/oil-temperature) | The oil box and its red warning | overlay-units | Yes. The red warning never came up |
 | [sound-packages](https://github.com/Deadlesszombie/nbt-aacp/tree/sound-packages) | Bigger sound packages for issue 408 | Nothing | Not yet |
 
 ### My posts and tests
