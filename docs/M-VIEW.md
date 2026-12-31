@@ -80,7 +80,7 @@ Only in an M car with a 6WA-extended and a HUD, with a build that has this chang
    ```
 
    The second line has to show the file, with size 0. Its name has no ending, and nothing goes into it.
-3. Leave the Navigation page and open it again: **M View** is there. Nothing changes until you pick a distance or a delay in it.
+3. Open Settings > Navigation again: **M View** is there. If not, restart the head unit once. Nothing changes until you pick a distance or a delay in it.
 4. To go back to how it was: `rm /var/opt/hmi/data/rw/NbtAndroidAutoRT/m-car`
 
 The file stays over restarts and updates of the plug-in. It does nothing in a build without this change.
