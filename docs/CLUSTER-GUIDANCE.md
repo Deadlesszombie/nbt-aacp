@@ -155,7 +155,8 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
   8 lanes). It shows about x 21 to 154 whole and fades out beside that, so a wide row ends at x 153: host.
   An F33 names a new size at each move but never sends the word (268), so whichever changed last counts, and the word is
   asked for again after a new size: car (F33).
-  The HUD's size is then `0.66,58,45`, which fits on an F34, an F82 and two F32s (69, 70, 240, 45).
+  The HUD's size is then `0.66,58,45`, which fits on an F34, an F82 and two F32s (69, 70, 240, 45). With lanes it is
+  `0.47,58,31.5` there: the row lay at y 82 to 103, where the F82's HUD shows nothing: host.
   `hud-6wa-05` still forces the HUD's size and place.
 - A 6WA-extended gets "route guidance active" without the file `guidance-active`; `guidance-active-off` keeps it away.
 - The cluster's MOST address is the one that answers (`0101` in most cars, `0102` in T3GGS' F26 and GeorJon4's F25).

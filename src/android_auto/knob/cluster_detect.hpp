@@ -157,5 +157,10 @@ inline bool besideHud(int state) { return state > 0 && (state & 0x4004) == 0x400
 // from about x 21 to 154 and fades out at x 17 and x 168; BMW's own sign ends at x 25, above the row
 const double kLaneFitScale = 0.66, kLaneFitY = 52;
 inline double laneFitX(int right) { const double x = 153 - (right - 86) * kLaneFitScale; return x < 86 ? x : 86; }
+// On the HUD the row was drawn at y 82..103, and the F82's HUD shows nothing there (photo 2026-12-29); the arrow is whole at
+// y -2..73. So with lanes the picture is smaller on the HUD too: arrow and row inside those same lines, the row at y 58..73.
+// The HUD's speed limit and alert, beside the arrow, go up by kHudLaneUp then, clear of a wide row
+const double kHudLaneScale = 0.47, kHudLaneCy = 31.5;
+const int kHudLaneUp = 11;
 
 }  // namespace cdetect

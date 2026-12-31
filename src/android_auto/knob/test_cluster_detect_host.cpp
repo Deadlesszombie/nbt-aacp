@@ -196,6 +196,11 @@ int main() {
         const double x = cdetect::laneFitX(196);
         check("... eight lanes (x 0..196): moved a little to the left, both ends where the F82 shows them whole",
               x < 86 && x + (196 - 86) * s <= 154 && x + (0 - 86) * s >= 21);
+        // the HUD without lanes shows BMW's far arrow (y 0..114) whole at 0.66 about 58,45: y -2.5..72.7
+        const double hs = cdetect::kHudLaneScale, hy = cdetect::kHudLaneCy, top = 45 - 72 * 0.66, low = 45 + (114 - 72) * 0.66;
+        check("lanes on the HUD: the arrow's top and the row's bottom no further out than the arrow alone",
+              hy + (0 - 72) * hs >= top && hy + (160 - 72) * hs <= low + 0.5);
+        check("... the speed limit ends above the row", 49 - cdetect::kHudLaneUp + 16 < hy + (128 - 72) * hs);
     }
     check("no word: by the size", cdetect::onHud(-1, 184, 94) && !cdetect::onHud(-1, 226, 160) && !cdetect::onHud(-1, 0, 0));
     // a forced 6WA asked for 0x17 again (383): until found, not for the colour layout, not when the list names a 6WA

@@ -265,6 +265,7 @@ const char* const kSpeedFile = "/fs/ram3/nbt-aa-speedlimit";
 // its line S,CX,CY if any. Until 2026-12-21 our own arrows; BMW's shapes there are not car-tested.
 const char* const k6waHud05Flag = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud-6wa-05";
 bool g_hud05 = false;
+bool g_hudLine = false;                              // ... by the file, whose scale and place count with lanes too
 // guidance-active (set by hand; BainHAMMER's F34 6WA + HUD with BMW's navigation off, discussion 69): the cluster
 // opens its guidance area, and the HUD's, only on NavStd's RG_GuidanceActive, 52/00 fkt 276 Status 01 to the cluster,
 // and closes them on 00. BMW's navigation sends it once at each change (01 at a route's start, 00 at its end); in his
@@ -1624,7 +1625,7 @@ const int kColourTest = -2;   // nav.type for the colour test: no manoeuvre, pal
 // left of BMW's bar 0x16 (about x 200..215): x 150..200, in the 6WA's colours: a white disc, a red ring and black digits; the alert
 // under it, white with a red rim and a black mark
 enum BadgePlace { kOn6waWide, kOnMirror, kOnColourHud };
-void badges(BadgePlace at, int limit, bool alert) {
+void badges(BadgePlace at, int limit, bool alert, int up = 0) {   // up: kOnMirror only, this much higher
     if (at == kOn6waWide) {
         // x 150..200 (owner 2026-12-18: at x 146 BMW's arrows reaching x 141 touched it; BMW's bar starts about x 200),
         // unless cluster-6wa-tune puts them elsewhere; never moved with the drawing
@@ -1646,8 +1647,8 @@ void badges(BadgePlace at, int limit, bool alert) {
         }
         g_tuneXf = xf;
     } else if (at == kOnMirror) {
-        if (limit > 0) vectorSign(18, 49, 16, limit, false);
-        if (alert) vectorAlert(102, 49, 12, false);
+        if (limit > 0) vectorSign(18, 49 - up, 16, limit, false);
+        if (alert) vectorAlert(102, 49 - up, 12, false);
     } else {   // y: above a lane row
         if (limit > 0) vectorSign(33, 103, 14, limit, true);
         if (alert) vectorAlert(33, limit > 0 ? 74 : 103, 12.2, true);
@@ -2524,10 +2525,11 @@ int main(int argc, char** argv) {
                     g_hudScale = 0.63; g_hudCx = 60; g_hudCy = 51;   // an empty file, as before
                     if (fscanf(f, "%lf,%lf,%lf", &s, &cx, &cy) == 3 && s > 0) { g_hudScale = s; g_hudCx = cx; g_hudCy = cy; }
                     fclose(f);
-                    g_hud05 = true;
+                    g_hud05 = g_hudLine = true;
                 } else {   // without the file: when the cluster says that the guidance shows on the HUD
                     const bool was = g_hud05;
                     g_hud05 = !colourHud && guidanceOnHud();
+                    g_hudLine = false;
                     g_hudScale = kHudFoundScale; g_hudCx = kHudFoundCx; g_hudCy = kHudFoundCy;
                     if (g_hud05 != was) printf("[cluster] 6WA picture at the %s size (word %04X, area %d x %d)\n", g_hud05 ? "HUD's" : "cluster's",
                                                 (unsigned)(place6wa() & 0xFFFF), g_navW, g_navH);
@@ -2697,6 +2699,11 @@ int main(int argc, char** argv) {
                             v.insert(v.end(), l.begin(), l.end());
                         }
                         g_xf = g_hud05;   // hud-6wa-05: the same picture at the HUD's size
+                        const bool hudLanes = g_plain6wa && g_hud05 && !g_hudLine && !lanes.empty();
+                        if (g_hud05 && !g_hudLine) {   // the row comes and goes during a route
+                            g_hudScale = hudLanes ? cdetect::kHudLaneScale : kHudFoundScale;
+                            g_hudCx = kHudFoundCx; g_hudCy = hudLanes ? cdetect::kHudLaneCy : kHudFoundCy;
+                        }
                         if (g_plain6wa && !g_hud05 && !g_wide6wa && !g_small6wa && !lanes.empty()) {   // the HUD on, in the cluster
                             int right = 0;
                             for (size_t i = laneFrom; i < v.size(); ++i)
@@ -2742,7 +2749,7 @@ int main(int argc, char** argv) {
                             g_lower = 0;
                             g_xf = false;   // the badges' places are the HUD's own with hud-6wa-05 (kOnMirror)
                             badges(g_hud05 ? kOnMirror : colourHud ? kOnColourHud : kOn6waWide, here ? limit : 0,
-                                   here && alert);
+                                   here && alert, hudLanes ? cdetect::kHudLaneUp : 0);
                             g_inst = kDraw;
                         }
                         g_xf = false; g_lower = 0;
