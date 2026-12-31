@@ -278,6 +278,11 @@ const char* const kGuidanceOff = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/guidance
 // keeps the plain layout on a 6WA, whatever its list and answers say (denisvmedia, PR 304); cluster-f15-hud wins over it
 const char* const kF15Off = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/cluster-f15-hud-off";
 bool g_guidanceSent = false;
+// the lanes made to fit beside a HUD (cdetect::kLaneFitScale) and on it: seen in one car only, an F82, and other HUDs and
+// clusters may show more of the picture. So only by hand: this file, or the one that says that this is an M car
+const char* const kLanesFit = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/lanes-fit";
+const char* const kLanesFitM = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/m-car";
+bool lanesFit() { return access(kLanesFit, F_OK) == 0 || access(kLanesFitM, F_OK) == 0; }
 bool guidanceWanted(bool plain) { return access(kGuidanceFlag, F_OK) == 0 || (plain && access(kGuidanceOff, F_OK) != 0); }
 
 nbt::most::Client g_most;
@@ -2704,7 +2709,7 @@ int main(int argc, char** argv) {
                             g_hudScale = hudLanes ? cdetect::kHudLaneScale : kHudFoundScale;
                             g_hudCx = kHudFoundCx; g_hudCy = hudLanes ? cdetect::kHudLaneCy : kHudFoundCy;
                         }
-                        if (g_plain6wa && !g_hud05 && !g_wide6wa && !g_small6wa && !lanes.empty()) {   // the HUD on, in the cluster
+                        if (g_plain6wa && !g_hud05 && !g_wide6wa && !g_small6wa && !lanes.empty() && lanesFit()) {   // the HUD on, in the cluster
                             int right = 0;
                             for (size_t i = laneFrom; i < v.size(); ++i)
                                 for (size_t j = 0; j < v[i].p.size(); ++j) right = std::max(right, v[i].p[j].x);
