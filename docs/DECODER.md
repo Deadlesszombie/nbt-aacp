@@ -192,7 +192,8 @@ its parameters (offset 0x0c) without any copy on the CPU. With `--hw`:
   the library's layout: the offsets are those `h264BSP2NVVA` (libnmsdk 0x34d90) reads, checked by running that
   function in an emulator on what `hw_bsp_fill()` writes (every field and reference came out as VDPAU's).
 - The stream is configured for decoder type 3 (H.264, `NVVADecoderCreate` with 16 references) at the coded size with
-  20 surfaces. FFmpeg's frames carry handles 1-20; the first picture decoded into a handle takes a surface from the
+  as many surfaces as its reference count asks for, 12 to 20 (`hw_surfaces()`; always 20 until 2026-12-31, 28 MB of video memory at
+  1280x720). FFmpeg's frames carry a handle for each; the first picture decoded into a handle takes a surface from the
   library (surface `-1`: taken and kept), later ones reuse it. References are rows of a table (8 bytes per row, the
   surface first) indexed by handle. The three pictures between decoder and display hold their frames, so FFmpeg does
   not decode into a surface that may still be shown.
@@ -205,7 +206,7 @@ its parameters (offset 0x0c) without any copy on the CPU. With `--hw`:
   from the already-open hardware stream, `nbt_decoder` pauses the display thread, releases held frame references, aborts
   the subpicture, saves `CVideo + 0x15c` (the 8-bit KD frame sequence counter), calls `VideoConfigure` again on the
   existing `g_car.stream` (`CNvVideoKDWM::OnVideoConfigure` runs `CVideo::Destroy()` to replace the `NVVADecoder`,
-  20 NV24 surfaces, mixer and subpicture without touching the `kdCreateStreamNV` stream or the 1280x480 output buffers),
+  NV24 surfaces, mixer and subpicture without touching the `kdCreateStreamNV` stream or the 1280x480 output buffers),
   restores `CVideo + 0x15c`, replaces the 1-layer mixer, re-applies `SetVideoSource`/`SetVideoDestination`, and reopens
   the subpicture overlay. No head-unit reboot is needed.
 - If the car refuses the decoder at the start, the CPU path takes over in the same run. If decoding never works
@@ -268,6 +269,19 @@ Shown at boot before about 34-40 s, the picture stalls for good: every `VideoFra
   plugin keeps the request and takes it at 40 s.
 
 Plugged in later, nothing waits.
+
+What is known about leaving the wait out (BainHAMMER, F34 with NBT_G14024I,
+[#408](https://github.com/valinet/nbt-aacp/issues/408#issuecomment-8216561285), three cold starts on 2026-12-30):
+
+- `nbt_decoder` started at 27.9, 31.1 and 35.7 s, before `HMIReady` (38 to 41 s), and nothing stalled. That was with `--hw`,
+  which has no `VideoFrame`; the stall of 2026-11-18 was with the CPU decoding and a start at 19 s.
+- A fourth start began at 23.0 s, 14 s before `HMIReady`: picture from 26.3 s, one hitch in the first 5 s (up to 0.8 s for one picture),
+  then even, 0 errors. One start in one car.
+- An Android phone that is on the cable from the start does not switch, with the wait or without it, and is then left alone until it is
+  plugged in again: BMW's `aoap-switch` and `io-fs-media -dpfs` hold it (`AOA_ATTACH_FAILED code=16`, busy, in `switch.log`). With those
+  two ended for that bus and device it switched at the second try, both ways
+  ([their test](https://github.com/valinet/nbt-aacp/issues/408#issuecomment-8219195984)). `native_service` does that now
+  (`end_android_usb_handlers`, PR 508).
 
 ## FFmpeg build
 

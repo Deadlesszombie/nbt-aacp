@@ -70,6 +70,8 @@ sign goes last, over everything, in a 3.5 px black outline, the alert before it;
 
 Streets: as many words as fit, then the next one cut with a point if 3 of its letters fit ("Str. Iuliu Hatieg." in a
 6WA's 18 characters); symbols the cluster cannot show (" • ", », arrows) are left out, the words after them kept.
+A letter and a combining accent (Google Maps sends ć as c + U+0301) go as one letter; an accent that makes
+none is left out.
 On a 6WB "fit" is in pixels, with the letter widths of the cluster's own font (`ctext::px6wb`): 298, or 205 beside a road
 sign or speed limit picture. The HUD gets the cluster's words at the same moment: its font is narrower by more than its
 field, so what fits the cluster fits it too. BMW's own HUD keeps the last turn's street until 700 m before the next one;
@@ -121,7 +123,7 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
 
   | Ends in | Cluster | Head-up display | Seen on |
   |---|---|---|---|
-  | no answer | Basic | - | a MINI F56 and one more car. The log says 6WB then, which is wrong |
+  | no answer | Basic | - | a MINI F56, an i3 and one more car. `nbt-cluster.log` says 6WB then, which is wrong; `knob.log` says `base cluster (KOMBI low)` |
   | `03 C0 A0` | 6WA-extended | no | an F31 and one more car |
   | `00 C0 70` | 6WA-full | the list doesn't tell | F10, F11, F15, F25 |
   | `01 C0 A0` | 6WB | the list doesn't tell | every one that answered. Area 0x17 tells it apart from a 6WA-extended |
