@@ -61,8 +61,11 @@ The page is only there in a car of BMW M's, and `nbt_cluster` reads the files on
 `WBS` is BMW M's maker code, while a BMW with an M Sport package has `WBA`. It keeps the answer in `/fs/ram3/nbt-aa-m-car`
 and logs only yes or no, never the VIN.
 
-A head unit out of another car can be told by hand, with an empty file in the folder above: `m-car` (it is one) or `m-car-off`
-(it is none). `m-car` wins over `m-car-off`, and both over the VIN.
+In the one car looked at so far (F82) iDrive does not give the plug-in a whole VIN, only its end, so the page is there because of the file
+`m-car` (logs 2026-12-29). Where that is so, no car gets it by itself.
+
+By hand, with an empty file in the folder above: `m-car` (it is one of BMW M's) or `m-car-off` (it is none, for a head unit out of
+an M car). `m-car` wins over `m-car-off`, and both over the VIN.
 
 ## How it works
 
