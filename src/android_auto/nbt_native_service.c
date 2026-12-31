@@ -2218,6 +2218,7 @@ int main(int argc, char** argv)
             while (!stopping && alive(&carplay) && alive(&ndec)) {
                 usleep(200000);
                 btlink_up();
+                car_off();   /* the key on and off again within this session: known once the cable is out */
                 if (type == PHONE_BRIDGE)
                     keep_wireless(session);
                 else
@@ -2455,6 +2456,7 @@ int main(int argc, char** argv)
                        (live || dmode || (alive(&decoder) && (hw || alive(&frames))))) {
                     usleep(200000);
                     btlink_up();
+                    car_off();   /* as above */
                     keep_reported(session);
                     if (sess_usb[0] && !nbt_usb_on(NBT_USB_DIR, sess_usb)) {
                         unticked = 1;
