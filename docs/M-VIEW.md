@@ -123,9 +123,9 @@ The log says each change, with the distance: `[cluster] near-only: guidance show
 |---|---|---|
 | Distance | Yes, parked and driving | Yes |
 | Delay | Yes, parked and driving | Yes |
-| Higher speed | Driven and it seemed right, no log yet | Yes |
+| Higher speed | Yes, driving, with the log (2026-12-31): shown at 1456 m after 97 km/h, kept when slower | Yes |
 | Menu, web page | Yes, with an earlier version of the texts | Yes |
-| Miles or kilometres | No | Yes, but not what the car sends |
+| Miles or kilometres | Yes, by itself in miles | Yes |
 | Other M cars, cars that are none | No | The cluster gets the same messages as without the files |
 
 PC: `test_cluster_detect_host.cpp` (the logic), `test_cluster_stream_host.cpp` (every message to the cluster, with 41 quick
