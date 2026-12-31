@@ -15,13 +15,17 @@ There is no installer for this build on GitHub. The install steps and downloads 
 | **M View by speed:** a second, longer distance at higher speed | Same page > At higher speed, Higher speed from | Same distance, 60 mph | Driven and seemed fine, no log yet |
 | **Miles or kilometres** on the M View page, round numbers in either | Same page > Units | As set in iDrive | The car reports miles and the plugin reads that. The menu itself: not checked yet |
 | **Delay after switching to M View:** the readout stays for 3 to 10 seconds first | Same page > Delay after switch | Off | Yes, parked and driving |
-| **Lanes in the cluster while the HUD is on** | Automatic | On | Yes, parked, with 3, 5 and 8 lanes. The newer position for wide rows: not yet |
-| **Lanes on the HUD** | Automatic | On | **Not yet**, only on the PC |
+| **Lanes in the cluster while the HUD is on** | File `m-car` or `lanes-fit` | Off | Yes, parked, with 3, 5 and 8 lanes. The newer position for wide rows: not yet |
+| **Lanes on the HUD** | File `m-car` or `lanes-fit` | Off | **Not yet**, only on the PC |
 | **Oil temperature until warm:** a small box over the phone's picture | Settings > Display > Overlay > Show oil temperature until warm | Off | An earlier version of the box worked. The value isn't proven (see below) |
 | **Units of the info box and the oil box:** °F, miles, mph, mpg and gallons, or metric, or UK | Settings > Display > Overlay > Units | As set in iDrive | **Not yet**, only on the PC |
 | **Bigger sound packages:** a test for [issue 408](https://github.com/valinet/nbt-aacp/issues/408), to see if they save CPU time (Nunovaz9117's idea) | Empty file `audio-8192` in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/`, then restart | Off | **Not yet** |
 
-The M View page only shows in M cars. The plugin reads the VIN and looks for `WBS` at the start. A normal BMW begins with `WBA`, also with the M Sport package. For a swapped head unit, the files `m-car` and `m-car-off` in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/` decide by hand.
+**Other cars stay as they are.** I can only test in my F82, so the changes to the HUD and the cluster are off in every other car until someone switches them on by hand, with an empty file in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/`:
+- `m-car`: this is an M car. M View and the lanes, as in my car.
+- `lanes-fit`: only the lanes, for any 6WA-extended with a HUD.
+
+The M View page also shows by itself if iDrive gives the plugin a VIN that begins with `WBS`. In my car it only gives the last part of the VIN, so I have the `m-car` file. M View does nothing until you set a distance or a delay.
 
 ## Why, and how it works
 
@@ -35,7 +39,7 @@ By default, M1 has the M view off and M2 has it on. You can set each button eith
 
 Everything about it: [docs/M-VIEW.md](docs/M-VIEW.md), in its own branch [m-view](https://github.com/Deadlesszombie/nbt-aacp/tree/m-view).
 
-Code: [near_turn.hpp](src/android_auto/knob/near_turn.hpp) has the distance and speed logic with no car code in it, [nbt_cluster.cpp](src/android_auto/knob/nbt_cluster.cpp) uses it, and [m_car.h](src/idrive/m_car.h) has the VIN check. All values are in [docs/SETTINGS.md](docs/SETTINGS.md#m-view).
+Code: [near_turn.hpp](src/android_auto/knob/near_turn.hpp) has the distance and speed logic with no car code in it, [nbt_cluster.cpp](src/android_auto/knob/nbt_cluster.cpp) uses it, and [m_car.h](src/idrive/m_car.h) has the check for an M car. All values are in [docs/SETTINGS.md](docs/SETTINGS.md#m-view).
 
 ### Delay after switching to M View
 I switch to M2 to overtake, and that is when I want the readout. The directions stood there for about half a second first. Now it is only a very short blink (tested parked). So it stays for a few seconds before directions may cover it. Within 300 m of a turn the directions come at once.
@@ -43,7 +47,7 @@ I switch to M2 to overtake, and that is when I want the readout. The directions 
 ### Lanes in the cluster while the HUD is on
 With the HUD on and the directions in the cluster, the picture goes into the areas `0x05` / `0x06`, which show about 145 x 120. The lane row sits at y 128 to 160, so it was cut off completely.
 
-When there are lanes, the whole picture is now drawn at 0.66 of its size, which puts the row at y 89 to 110. A wide row also moves to the left. Without lanes, nothing changes. This part isn't limited to M cars.
+When there are lanes, the whole picture is now drawn at 0.66 of its size, which puts the row at y 89 to 110. A wide row also moves to the left. Without lanes, nothing changes, and without the file neither.
 
 ### Lanes on the HUD
 On the HUD the lane row sat at y 82 to 103, and my HUD shows nothing there. With lanes, the picture on the HUD is now drawn at 0.47 instead of 0.66, so the arrow is smaller and the row sits at y 58 to 73. The speed limit sign moves up a little with it. Without lanes, nothing changes. Not tested in a car yet.
