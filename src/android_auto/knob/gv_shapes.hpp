@@ -663,6 +663,13 @@ inline Items lanes(const Display& s, const std::vector<bool>& take, int rowEnd =
     if (s.hud) for (size_t i = 0; i < out.size(); ++i) if (out[i].colour == 0x05) out[i].colour = 0x04;
     return out;
 }
+// the same for a 6WA's row drawn on the HUD, made with the cluster's view (s.hud false): there the row's background came out
+// as an orange band with orange dividers beside the white arrows (F82, build 13's photo, 2026-12-31). Without the
+// background, as black is see-through there, and all of it in the arrow's 04
+inline void laneRowOnHud(const Display& s, Items& row) {
+    if (!row.empty() && s.lane.size() > 7 && s.lane[7]) row.erase(row.begin());
+    for (size_t i = 0; i < row.size(); ++i) if (row[i].colour == 0x05) row[i].colour = 0x04;
+}
 
 // Where a roundabout's exit number goes (user 2026-12-18), from BMW's items as drawn: far, the view's small symbol
 // (the roundabout over the far view's arrow): the number left-aligned 4 px right of it, as tall as 0.7 of it (at most

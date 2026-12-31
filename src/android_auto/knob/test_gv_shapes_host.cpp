@@ -289,6 +289,16 @@ int main() {
     check("the lane row's 05 (orange on the HUD by day) is 04 on the HUD, 05 on the cluster",
           onCluster == 5 && gv::lanes(s, take)[0].colour == 4);
     s.hud = false;
+    f = gv::lanes(s, take);
+    for (size_t i = 3; i < f.size(); ++i) f[i].colour = 5;   // the dividers
+    gv::laneRowOnHud(s, f);
+    bool white = f.size() == 5 && first(f, 0, 100, 1);
+    for (size_t i = 0; i < f.size(); ++i) white = white && f[i].colour != 5;
+    check("a 6WA's row on the HUD: no background, nothing in 05", white);
+    s.lane[7] = 0;
+    f = gv::lanes(s, take);
+    gv::laneRowOnHud(s, f);
+    check("... a row without a background keeps all of it", f.size() == 5 && first(f, 0, 100, 1));
 
     // ---- a view with a picture (type 4) and a compass (type 18) whose record the archive lacks
     char dir[] = "/tmp/gvXXXXXX";
