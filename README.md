@@ -12,13 +12,13 @@ There is no installer for this build on GitHub. The install steps and downloads 
 | Feature | Where to set it | Default | Tested in my car? |
 |---|---|---|---|
 | **M View by distance:** the cluster keeps Engine / EDC / Steering until a turn is near | Settings > Navigation > M View > Show directions | Always show directions | Yes, parked and driving |
-| **M View by speed:** a second, longer distance at higher speed | Same page > At higher speed, Higher speed from | Same distance, 60 mph | Driven and seemed fine, no log yet |
-| **Miles or kilometres** on the M View page, round numbers in either | Same page > Units | As set in iDrive | The car reports miles and the plugin reads that. The menu itself: not checked yet |
+| **M View by speed:** a second, longer distance at higher speed | Same page > At higher speed, Higher speed from | Same distance, 60 mph | Yes, driving, with the log |
+| **Miles or kilometres** on the M View page, round numbers in either | Same page > Units | As set in iDrive | Yes, in miles |
 | **Delay after switching to M View:** the readout stays for 3 to 10 seconds first | Same page > Delay after switch | Off | Yes, parked and driving |
-| **Lanes in the cluster while the HUD is on** | File `m-car` or `lanes-fit` | Off | Yes, parked, with 3, 5 and 8 lanes. The newer position for wide rows: not yet |
-| **Lanes on the HUD** | File `m-car` or `lanes-fit` | Off | **Not yet**, only on the PC |
-| **Oil temperature until warm:** a small box over the phone's picture | Settings > Display > Overlay > Show oil temperature until warm | Off | An earlier version of the box worked. The value isn't proven (see below) |
-| **Units of the info box and the oil box:** °F, miles, mph, mpg and gallons, or metric, or UK | Settings > Display > Overlay > Units | As set in iDrive | **Not yet**, only on the PC |
+| **Lanes in the cluster while the HUD is on** | File `m-car` or `lanes-fit` | Off | Yes, parked with 3, 5 and 8 lanes, and driving |
+| **Lanes on the HUD** | File `m-car` or `lanes-fit` | Off | Yes, parked with 8 lanes, and driving. The white row: not yet |
+| **Oil temperature until warm:** a small box over the phone's picture | Settings > Display > Overlay > Show oil temperature until warm | Off | Yes, from a cold start until it is warm. The red box: only on the PC |
+| **Units of the info box and the oil box:** °F, miles, mph, mpg and gallons, or metric, or UK | Settings > Display > Overlay > Units | As set in iDrive | Yes, set to US. Gallons with Automatic: not yet |
 | **Bigger sound packages:** a test for [issue 408](https://github.com/valinet/nbt-aacp/issues/408), to see if they save CPU time (Nunovaz9117's idea) | Empty file `audio-8192` in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/`, then restart | Off | **Not yet** |
 
 **Other cars stay as they are.** I can only test in my F82, so the changes to the HUD and the cluster are off in every other car until someone switches them on by hand, with an empty file in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/`:
@@ -104,6 +104,7 @@ Oldest first, dates in US Eastern time.
 | Dec 27 | [Lane width and the speed limit sign](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20813550) | Which photos come next. The speed limit sign is cut off in M2 |
 | Dec 27 | [My wireless adapter](https://github.com/valinet/nbt-aacp/pull/407#issuecomment-8134311168) | About two weeks with the Spedal 2-in-1, now in the [wireless guide](docs/WIRELESS.md) |
 | Dec 27 | [Switching by speed, with the code](https://github.com/valinet/nbt-aacp/discussions/102#discussioncomment-20813917) | How the speed part of this build works, for the arrow discussion of another cluster |
+| Dec 31 | [#566: lanes in the cluster](https://github.com/valinet/nbt-aacp/pull/566) | My first pull request here, from the branch lanes-in-cluster |
 
 ## My car
 

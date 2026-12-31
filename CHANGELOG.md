@@ -44,7 +44,7 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 - **M cars: the Engine / EDC / Steering readout can stay in the cluster until a turn is near.** Settings > Navigation > M View >
   Show directions, from always to never; the row is there in M cars only. After switching from the HUD to the
   cluster the readout can stay for some seconds first: car (Deadlesszombie's F82). At a higher speed the distance can be another
-  one: driven in the same car, no log yet. The menu shows miles or kilometres, as set in iDrive or chosen there: host ([docs/M-VIEW.md](docs/M-VIEW.md)).
+  one: car (the same, with the log, 2026-12-31). The menu shows miles or kilometres, as set in iDrive: car, or chosen there: host ([docs/M-VIEW.md](docs/M-VIEW.md)).
 - **6WB cluster: a roundabout near the turn has its right colours.** The way through it and the other exits came out as fat
   bars in one colour: the cluster refused our line colours, as the head-up display did until 2026-12-21 (seen while
   comparing with 5yjd48s9v2-commits' photos, discussion 156): host.
