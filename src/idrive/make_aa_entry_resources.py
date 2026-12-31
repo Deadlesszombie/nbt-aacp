@@ -126,8 +126,8 @@ GERMAN = {
     300: 'Deinstallieren',
     301: 'CarPlay / Android Auto entfernen?',
     302: 'Deinstallation konnte nicht vorgemerkt werden',
-    309: 'Öltemp. bis warm',
     305: 'USB-Geraet nicht aktiv',
+    312: 'Einheiten',
 }
 ENGLISH = {
     1: 'CarPlay / Android Auto',
@@ -240,8 +240,8 @@ ENGLISH = {
     301: 'Uninstall CarPlay / Android Auto support?',
     302: 'Could not queue the uninstall',
     303: '(no entries)',
-    309: 'Oil temp until warm',
     305: 'USB device not enabled',
+    312: 'Units',
 }
 # "Android Auto DPI" (Developer Options, user 2026-12-08): the gauge's text by its value, 100 .. 200 in 10 DPI steps
 # (aa_entry_plugin.cpp kDpi: DPI_FIRST + step)
