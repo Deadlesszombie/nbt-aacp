@@ -2184,12 +2184,11 @@ static void fps_policy(long long now)
  * the start; it comes back only when the oil has cooled OIL_BACK degrees below it. The value is CDS
  * engine.temperature's "oil" (TRIP_CDS_FILE, the trip box's); a car that does not send it shows nothing.
  * The box comes back in red, at any target, while the engine is too hot: the coolant ("engine") from HOT_COOLANT or the
- * oil from HOT_OIL for OIL_HOLD_MS, until both are HOT_BACK below. These are the temperatures from which the N55 lowers
- * its power to protect itself (BMW's training manual ST916, "System Protection"; the S55's gives none). It shows the
- * value that is too high, with the coolant's or the oil's symbol. Each value has its own limit, so where "oil" is only
- * the coolant's again (see docs/DECODER.md) the warning still comes from the coolant, and hot oil never counts as hot
- * coolant. It does not replace the car's own warning: it is seen only over the phone's picture. */
-enum { HOT_COOLANT = 117, HOT_OIL = 150, HOT_BACK = 5, FILL_COOLANT = -2, FILL_OIL = -3 };   /* g_oil.fill when red */
+ * oil from HOT_OIL for OIL_HOLD_MS, until both are HOT_BACK below. From these on BMW's engines lower their power to
+ * protect themselves (BMW's training manuals): the coolant from 117 C in the N20, N54 and N55, the oil from 143 C in the
+ * N20 (ST1111) and 150 C in the N54 and N55 (ST055, ST916); the lower one counts here. It shows the value that is too
+ * high, with the coolant's or the oil's symbol. It does not replace the car's own warning: it is seen only over the phone's picture. */
+enum { HOT_COOLANT = 117, HOT_OIL = 143, HOT_BACK = 5, FILL_COOLANT = -2, FILL_OIL = -3 };   /* g_oil.fill when red */
 enum { OIL_HOLD_MS = 5000, OIL_BACK = 15, OIL_BAR_X = 12, OIL_BAR_Y = 37, OIL_BAR_H = 4,
        OIL_GREY = (SUB_BOX_STEPS - 1) / 4 };   /* the outline and the bar's empty part, as the trip box's outline */
 
