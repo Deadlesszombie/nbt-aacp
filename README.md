@@ -55,9 +55,9 @@ With the same setting on, the box comes back in red when the coolant reaches 243
 **Don't rely on it yet.** In my car, the oil and coolant values were the same both times I compared them, cold and warm, so the number may really be the coolant, which warms up faster than the oil.
 
 ## What it is based on
-- The main build's [pre-release 210](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.30.210-8335a3a7).
+- The main build's [pre-release 215](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.31.215-01e6d7f4).
 - It already has the HUD and cluster arrow fixes by [logisk](https://github.com/logisk) and [ghreyy59](https://github.com/ghreyy59) from [#396](https://github.com/valinet/nbt-aacp/pull/396). My part in those was the trace and the car tests in [discussion 268](https://github.com/valinet/nbt-aacp/discussions/268).
-- [Every change compared with pre-release 210](https://github.com/Deadlesszombie/nbt-aacp/compare/8335a3a701dc3208a65b350b2723714e38d8bf9a...test-build)
+- [Every change compared with pre-release 215](https://github.com/Deadlesszombie/nbt-aacp/compare/01e6d7f45f4799a2b09f236666813b266265db1f...test-build)
 
 Lanes, M View and the oil box don't depend on each other. The plan is to offer the lanes to the main build first, then M View, each as its own pull request. The oil box may follow once the value is proven.
 
