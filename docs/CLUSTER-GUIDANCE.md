@@ -152,7 +152,8 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
   With `5C7C` the picture goes into 0x05 / 0x06 at its full size, as BMW's own navigation sends it on an F34 (69): the cluster
   shows nothing of 0x09 / 0x0A there (F82, 268): car (F82). With the HUD off it stays in 0x09 / 0x0A (F33).
   With lanes and the file `lanes-fit` the picture is smaller there (0.66, the arrow at 86,52), as the lane row lay below the pair: car (F82, parked, 3, 5 and
-  8 lanes). It shows about x 21 to 154 whole and fades out beside that, so a wide row ends at x 153: host.
+  8 lanes). It shows about x 21 to 154 whole and fades out beside that, so a wide row ends at x 153: car (2026-12-31,
+  8 lanes parked, up to 4 from the phone on a drive).
   An F33 names a new size at each move but never sends the word (268), so whichever changed last counts, and the word is
   asked for again after a new size: car (F33).
   The HUD's size is then `0.66,58,45`, which fits on an F34, an F82 and two F32s (69, 70, 240, 45).
@@ -175,8 +176,8 @@ this empty file is there:
    ```
 
    The second line has to show the file, with size 0. Its name has no ending, and nothing goes into it.
-3. No restart. Web page > Cluster > What the cluster shows > **Manual**, a turn, distance 200 m, **Add a lane** three times and tick
-   the lanes. Look with the directions in the cluster while the HUD is on.
+3. No restart. Web page > Cluster > What the cluster shows > **Manual**, a turn, distance 200 m. The page
+   starts with 3 lanes; **Add a lane** five times makes 8. Tick some of them. Look with the directions in the cluster while the HUD is on.
 4. To go back to how it was: `rm /var/opt/hmi/data/rw/NbtAndroidAutoRT/lanes-fit`
 
 The file stays over restarts and updates of the plug-in. It does nothing in a build without this change.
