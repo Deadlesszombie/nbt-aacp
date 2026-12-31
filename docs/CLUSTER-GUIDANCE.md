@@ -161,6 +161,29 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
 - The cluster's MOST address is the one that answers (`0101` in most cars, `0102` in T3GGS' F26 and GeorJon4's F25).
 - `cluster-f15-hud-off` keeps a 6WA on the 6WA-extended's layout, whatever its list and answers say; `cluster-f15-hud` wins over it.
 
+## Trying the lanes beside a HUD in another car (`lanes-fit`)
+
+For a 6WA-extended with a head-up display, with a build that has this change. Seen in one F82 only, so it is off everywhere else until
+this empty file is there:
+
+1. Parked: Settings > System > Developer Options > **Enable web interface on port 8000**.
+2. Laptop on the ENET cable: open `http://169.254.199.99:8000/`, log in (`admin` / `admin` unless you changed it), open **Terminal** and type:
+
+   ```
+   touch /var/opt/hmi/data/rw/NbtAndroidAutoRT/lanes-fit
+   ls -l /var/opt/hmi/data/rw/NbtAndroidAutoRT/lanes-fit
+   ```
+
+   The second line has to show the file, with size 0. Its name has no ending, and nothing goes into it.
+3. No restart. Web page > Cluster > What the cluster shows > **Manual**, a turn, distance 200 m, **Add a lane** three times and tick
+   the lanes. Look with the directions in the cluster while the HUD is on.
+4. To go back to how it was: `rm /var/opt/hmi/data/rw/NbtAndroidAutoRT/lanes-fit`
+
+The file stays over restarts and updates of the plug-in. It does nothing in a build without this change.
+
+Useful to report: the car, its year and cluster, whether it has the HUD, and a photo with 3 and one with 8 lanes, each with and
+without the file. Is the arrow whole, are all lanes there, does anything touch the car's own signs? Crop the photos to the display.
+
 ## Options
 
 Files in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/`, read at the start of the service. Create one over SSH with `touch`,
