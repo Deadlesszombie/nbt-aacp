@@ -151,7 +151,7 @@ Seen in the logs and traces of the discussions, simulated on a PC (`test_cluster
   `5C78` the guidance is on the HUD, `5C7C` the HUD is on but the guidance is in the cluster (F82).
   With `5C7C` the picture goes into 0x05 / 0x06 at its full size, as BMW's own navigation sends it on an F34 (69): the cluster
   shows nothing of 0x09 / 0x0A there (F82, 268): car (F82). With the HUD off it stays in 0x09 / 0x0A (F33).
-  With lanes the picture is smaller there (0.66, the arrow at 86,52), as the lane row lay below the pair: car (F82, parked, 3, 5 and
+  With lanes and the file `lanes-fit` the picture is smaller there (0.66, the arrow at 86,52), as the lane row lay below the pair: car (F82, parked, 3, 5 and
   8 lanes). It shows about x 21 to 154 whole and fades out beside that, so a wide row ends at x 153: host.
   An F33 names a new size at each move but never sends the word (268), so whichever changed last counts, and the word is
   asked for again after a new size: car (F33).
@@ -175,6 +175,7 @@ remove it with `rm`, then restart the head unit.
 | `guidance-active` | Only for a 6WA-full: a 6WA-extended gets this signal without the file. A 6WA (with or without a HUD) that shows nothing of ours while BMW's navigation is off: at each show the plug-in sends the cluster BMW's "route guidance active" (NavStd 52/00 fkt 276, Status 01), at each hide 00, as BMW's navigation does at a route's start and end. BainHAMMER's F34 6WA + HUD (discussion [69](https://github.com/valinet/nbt-aacp/discussions/69)): 01 opened the HUD's guidance (iDrive's HUD navigation on) or the cluster's (off), parked; not driven yet. Read at each show, empty file |
 | `guidance-active-off` | A 6WA-extended never gets that signal |
 | `cluster-f15-hud` | The 6WA-full's layout, without asking the cluster (it is taken by itself when the cluster answers 286 x 150 for area 0x15) |
+| `lanes-fit` | A 6WA-extended with a head-up display on: the lanes are made to fit where the F82 shows them (268), in the cluster (above). Without it (or `m-car`) nothing changes, as no other car has been looked at |
 | `cluster-f15-hud-off` | A 6WA stays on the 6WA-extended's layout, whatever its function list and answers say (`cluster-f15-hud` wins over it) |
 | `hud.on` | 6WB with a head-up display: without the file the guidance goes to the cluster and the HUD once the HUD's terminal answers (asked at the start, 3 s and 10 s later). One line `0101 02 0 both` (device, instance, road sign pictures 0 / 1, `both` / `hud` = the HUD only / `auto` = the HUD while it is switched on, then the arrow's scale in percent and its move in x and y) changes it; empty means those values. Nothing on a 6WA |
 
