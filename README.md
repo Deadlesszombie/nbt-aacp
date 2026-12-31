@@ -65,7 +65,17 @@ Now the box and the oil temperature follow iDrive's units by default (the car sa
 - It already has the HUD and cluster arrow fixes by [logisk](https://github.com/logisk) and [ghreyy59](https://github.com/ghreyy59) from [#396](https://github.com/valinet/nbt-aacp/pull/396). My part in those was the trace and the car tests in [discussion 268](https://github.com/valinet/nbt-aacp/discussions/268).
 - [Every change compared with pre-release 215](https://github.com/Deadlesszombie/nbt-aacp/compare/01e6d7f45f4799a2b09f236666813b266265db1f...test-build)
 
-Lanes, M View and the oil box don't depend on each other. The plan is to offer the lanes to the main build first, then M View, each as its own pull request. The oil box may follow once the value is proven.
+### One branch for each change
+This branch has everything together. Each change also has its own branch on the main build's pre-release 215, so it can become a pull request once it's tested in the car.
+
+| Branch | What's in it | Needs | Tested in my car? |
+|---|---|---|---|
+| [lanes-in-cluster](https://github.com/Deadlesszombie/nbt-aacp/tree/lanes-in-cluster) | Lanes in the cluster while the HUD is on | Nothing | Yes, parked. The newer position for wide rows: not yet |
+| [lanes-on-hud](https://github.com/Deadlesszombie/nbt-aacp/tree/lanes-on-hud) | Lanes on the HUD | lanes-in-cluster | Not yet |
+| [m-view](https://github.com/Deadlesszombie/nbt-aacp/tree/m-view) | M View by distance and speed, the delay, miles or kilometres | Nothing | Yes. The speed part has no log yet |
+| [overlay-units](https://github.com/Deadlesszombie/nbt-aacp/tree/overlay-units) | Units of the info box | Nothing | Not yet |
+| [oil-temperature](https://github.com/Deadlesszombie/nbt-aacp/tree/oil-temperature) | The oil box and its red warning | overlay-units | An earlier version. The value isn't proven |
+| [sound-packages](https://github.com/Deadlesszombie/nbt-aacp/tree/sound-packages) | Bigger sound packages for issue 408 | Nothing | Not yet |
 
 ### My posts and tests
 Oldest first, dates in US Eastern time.
