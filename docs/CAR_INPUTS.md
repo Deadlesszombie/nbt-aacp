@@ -419,32 +419,9 @@ to 120 x 120 at each start), a plain round icon.
 
 ## usb-stick
 
-**Unknown:** where the NBT mounts a USB stick and whether it is mounted by the time iDrive creates our plugin. The
-loader (`src/idrive/aa_loader.c`) looks for `disable_aacp.txt` in `/fs/usb0` and `/fs/usb1` (`/fs/usb0` is where a
-stick's video file was played from, 2026-11-06) when iDrive creates the plugin, and only then.
-
-**In the car,** with a FAT32 stick that has a file `disable_aacp.txt` at its root, plugged in, and iDrive restarted
-(the page's Reboot):
-
-1. Where the stick is:
-```
-%CAR% "ls /fs"
-```
-2. Its files:
-```
-%CAR% "ls -l /fs/usb0"
-```
-3. What the loader decided (`running=disabled`: it saw the stick):
-```
-%CAR% "cat /fs/ram3/nbt-aa-slot-info"
-```
-4. Take the stick out, then restart the head unit from the laptop (it starts as before):
-```
-python scripts\nbt_reset.py
-```
-
-**Send back:** the outputs of steps 1 to 3, and whether CarPlay / Android Auto was missing from iDrive's menu with the
-stick in. Step 3 with a slot after `running=`: the stick was not mounted yet when iDrive loaded the plugin.
+**Answered** (valinet, 2026-12-27, [discussion 371](https://github.com/valinet/nbt-aacp/discussions/371#discussioncomment-20798415)): a stick with
+`disable_aacp.txt` doesn't work. The loader (`src/idrive/aa_loader.c`) looks for the file in `/fs/usb0` and `/fs/usb1` when iDrive creates the plugin,
+and only then: the stick isn't mounted yet at that point. The check is still in the code, don't tell anyone to rely on it.
 
 ## diag-local
 
