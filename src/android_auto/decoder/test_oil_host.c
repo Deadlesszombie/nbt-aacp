@@ -138,11 +138,13 @@ static void test_not_shown(void)
 
 static void test_hot(void)
 {
+    reset("176F");   /* the F82 M4 while warming up, 2026-12-31: coolant 58 C, oil 43 C */
+    check("the oil's value, not the coolant's", both(58, 43, 500) && g_oil.value == 109);
     uint8_t black[48], red[48], p[48];
     reset("176F");
     sub_palette_make(black);
     check("108 C, the N55's economy: nothing", !both(108, 108, 1000) && !both(108, 108, 20000));
-    check("hot oil alone: nothing", !both(100, 135, 30000) && !both(100, 149, 40000));
+    check("hot oil alone: nothing", !both(100, 135, 30000) && !both(100, 142, 40000));
     check("a short peak: nothing", !both(117, 117, 50000) && !both(116, 116, 53000) && !both(117, 117, 56000));
     check("5 s at the coolant's limit: red", both(118, 118, 61000) && g_oil.red && g_oil.fill == FILL_COOLANT);
     check("in F", g_oil.value == 244);
@@ -166,8 +168,8 @@ static void test_hot(void)
     check("5 degrees below: gone", !both(112, 112, 64000) && !g_oil.red && drawn() == 0);
     sub_palette_make(p);
     check("the palette as before", !memcmp(p, black, 48));
-    both(100, 151, 70000);
-    check("the oil's own limit", both(100, 151, 75000) && g_oil.fill == FILL_OIL && g_oil.value == 304);
+    both(100, 143, 70000);
+    check("the oil's own limit", both(100, 143, 75000) && g_oil.fill == FILL_OIL && g_oil.value == 289);
     check("then the coolant too", both(120, 151, 76000) && g_oil.fill == FILL_COOLANT && g_oil.value == 248);
     g_win.shown = 0;
     check("our window hidden", !both(120, 151, 77000) && !g_oil.red);

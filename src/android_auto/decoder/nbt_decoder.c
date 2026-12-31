@@ -883,8 +883,9 @@ static int cds_value(const char* text, const char* name, const char* key, double
 
 /* ---- units of the info box and the oil box ("Units" in Display > Overlay) ----
  * decoder.units in the package: "metric", "us" or "uk"; none: as set in iDrive, from CDS vehicle.units, which the HMI
- * plugin keeps in UNITS_FILE ({"units":{"consumption":3,"distance":2,"fuel":3,"temperature":2,...}}, numbers as in
+ * plugin keeps in UNITS_FILE ({"units":{"consumption":3,"distance":2,"fuel":1,"temperature":2,...}}, numbers as in
  * BimmerGestalt's AAIdrive, CDSValues.kt); what the car does not say is metric, as the box was before.
+ * That US F82 says fuel 1 (litres) beside mpg, miles and F (2026-12-31), so with US mpg the tank is in US gallons.
  * The car's averages come in the unit set in iDrive, with that unit's number beside them (a US F82, 2026-12-29:
  * averageConsumption2 20.3 "unit":3, averageSpeed2 32.1 "unit":2: mpg and mph). The cluster's averages are taken to be in
  * the same unit. The other values are taken as metric whatever is set: range (448 with 45 l in that car), the tank, the
@@ -913,7 +914,8 @@ static void units_set(const char* car, const char* set)
     static const Units metric = UNITS_METRIC, us = {U_MPG_US, 2, U_GAL_US, 2}, uk = {U_MPG_UK, 2, U_LITRE, 1};
     const Units said = {unit_in(car, "consumption", U_KM_L), unit_in(car, "distance", 2),
                         unit_in(car, "fuel", U_GAL_US), unit_in(car, "temperature", 2)};
-    const Units c = {said.cons ? said.cons : U_L100, said.dist ? said.dist : 1, said.fuel ? said.fuel : U_LITRE,
+    const Units c = {said.cons ? said.cons : U_L100, said.dist ? said.dist : 1,
+                     said.cons == U_MPG_US ? U_GAL_US : said.fuel ? said.fuel : U_LITRE,
                      said.temp ? said.temp : 1};
     const Units* const by_hand = !strncmp(set, "metric", 6) ? &metric : !strncmp(set, "us", 2) ? &us
                                  : !strncmp(set, "uk", 2) ? &uk : 0;
@@ -2184,12 +2186,11 @@ static void fps_policy(long long now)
  * the start; it comes back only when the oil has cooled OIL_BACK degrees below it. The value is CDS
  * engine.temperature's "oil" (TRIP_CDS_FILE, the trip box's); a car that does not send it shows nothing.
  * The box comes back in red, at any target, while the engine is too hot: the coolant ("engine") from HOT_COOLANT or the
- * oil from HOT_OIL for OIL_HOLD_MS, until both are HOT_BACK below. These are the temperatures from which the N55 lowers
- * its power to protect itself (BMW's training manual ST916, "System Protection"; the S55's gives none). It shows the
- * value that is too high, with the coolant's or the oil's symbol. Each value has its own limit, so where "oil" is only
- * the coolant's again (see docs/DECODER.md) the warning still comes from the coolant, and hot oil never counts as hot
- * coolant. It does not replace the car's own warning: it is seen only over the phone's picture. */
-enum { HOT_COOLANT = 117, HOT_OIL = 150, HOT_BACK = 5, FILL_COOLANT = -2, FILL_OIL = -3 };   /* g_oil.fill when red */
+ * oil from HOT_OIL for OIL_HOLD_MS, until both are HOT_BACK below. From these on BMW's engines lower their power to
+ * protect themselves (BMW's training manuals): the coolant from 117 C in the N20, N54 and N55, the oil from 143 C in the
+ * N20 (ST1111) and 150 C in the N54 and N55 (ST055, ST916); the lower one counts here. It shows the value that is too
+ * high, with the coolant's or the oil's symbol. It does not replace the car's own warning: it is seen only over the phone's picture. */
+enum { HOT_COOLANT = 117, HOT_OIL = 143, HOT_BACK = 5, FILL_COOLANT = -2, FILL_OIL = -3 };   /* g_oil.fill when red */
 enum { OIL_HOLD_MS = 5000, OIL_BACK = 15, OIL_BAR_X = 12, OIL_BAR_Y = 37, OIL_BAR_H = 4,
        OIL_GREY = (SUB_BOX_STEPS - 1) / 4 };   /* the outline and the bar's empty part, as the trip box's outline */
 
