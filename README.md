@@ -17,7 +17,8 @@ There is no installer for this build on GitHub. The install steps and downloads 
 | **Delay after switching to M View:** the readout stays for 3 to 10 seconds first | Same page > Delay after switch | Off | Yes, parked and driving |
 | **Lanes in the cluster while the HUD is on** | Automatic | On | Yes, parked, with 3, 5 and 8 lanes. The newer position for wide rows: not yet |
 | **Lanes on the HUD** | Automatic | On | **Not yet**, only on the PC |
-| **Oil temperature until warm:** a small box over the phone's picture | Settings > Display > Overlay > Oil temp until warm | Off | An earlier version of the box worked. The value isn't proven (see below) |
+| **Oil temperature until warm:** a small box over the phone's picture | Settings > Display > Overlay > Show oil temperature until warm | Off | An earlier version of the box worked. The value isn't proven (see below) |
+| **Units of the info box and the oil box:** °F, miles, mph, mpg and gallons, or metric, or UK | Settings > Display > Overlay > Units | As set in iDrive | **Not yet**, only on the PC |
 | **Bigger sound packages:** a test for [issue 408](https://github.com/valinet/nbt-aacp/issues/408), to see if they save CPU time (Nunovaz9117's idea) | Empty file `audio-8192` in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/`, then restart | Off | **Not yet** |
 
 The M View page only shows in M cars. The plugin reads the VIN and looks for `WBS` at the start. A normal BMW begins with `WBA`, also with the M Sport package. For a swapped head unit, the files `m-car` and `m-car-off` in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/` decide by hand.
@@ -48,11 +49,16 @@ When there are lanes, the whole picture is now drawn at 0.66 of its size, which 
 On the HUD the lane row sat at y 82 to 103, and my HUD shows nothing there. With lanes, the picture on the HUD is now drawn at 0.47 instead of 0.66, so the arrow is smaller and the row sits at y 58 to 73. The speed limit sign moves up a little with it. Without lanes, nothing changes. Not tested in a car yet.
 
 ### Oil temperature until warm
-A small box in the top right corner shows the oil temperature with a bar, and goes away once it reaches 176 °F or 80 °C, whichever unit you pick. The idea is to know when the engine is ready to be driven hard.
+A small box in the top right corner shows the oil temperature with a bar, and goes away once it reaches 176 °F (80 °C). It's a single checkbox now, and the unit is the one of the info box. The idea is to know when the engine is ready to be driven hard.
 
 With the same setting on, the box comes back in red when the coolant reaches 243 °F (117 °C) or the oil 302 °F (150 °C). Those limits are from BMW's manual for the N55, I found none for my S55. It's not tested in a car, it only shows over the phone's picture, and it doesn't replace the car's own warning.
 
 **Don't rely on it yet.** In my car, the oil and coolant values were the same both times I compared them, cold and warm, so the number may really be the coolant, which warms up faster than the oil.
+
+### Units of the info box and the oil box
+The trip and vehicle box of the main build always wrote km, km/h, L/100km and °C. It didn't convert the averages though: my car sends them in the units set in iDrive, so 20.3 mpg stood there as 20.3 L/100km and 32.1 mph as 32.1 km/h.
+
+Now the box and the oil temperature follow iDrive's units by default (the car says them in `vehicle.units`), or you pick US, UK or Metric. In a car set to metric nothing changes. Range, tank, temperatures and speed are taken as metric values from the car and converted. Whether the trip distance comes in miles or in km in a car set to miles still has to be compared with iDrive's trip page. The average speed in the cluster's overlay menu stays in km/h.
 
 ## What it is based on
 - The main build's [pre-release 215](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.31.215-01e6d7f4).

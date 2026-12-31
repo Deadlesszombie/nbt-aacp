@@ -93,6 +93,7 @@
       <raAction id="4407"/>
       <raAction id="4542"/>
       <raAction id="4549"/>
+      <raAction id="4551"/>
       <combinedAction id="4544"><actions><raAction id="4545"/><hmiAction id="4546" target="94"/></actions></combinedAction>
       <raAction id="723"/>
       <raAction id="703"/>
@@ -264,9 +265,10 @@
       <textIdModel id="6038" textId="268" preinst="false"/>
       <textIdModel id="6039" textId="269" preinst="false"/>
       <raBoolModel id="4408"/>
+      <raBoolModel id="4552"/>
       <raListModel id="4541" modelType="Language"/>
       <raListModel id="4548" modelType="Choice"/>
-      <textIdModel id="6080" textId="311" preinst="false"/>
+      <textIdModel id="6080" textId="312" preinst="false"/>
       <raBoolModel id="798"/>
       <textIdModel id="6047" textId="277" preinst="false"/>
       <raBoolModel id="791"/>
@@ -465,14 +467,16 @@
           <list id="4047" model="4048" action="4049"/>
         </components>
       </hmiState>
-      <!-- Overlay: the box's content (a row with its value, opens page 78), its side, the oil temperature and the frame rate -->
+      <!-- Overlay: the box's content (a row with its value, opens page 78), its side, its units, the oil temperature and the frame rate -->
       <hmiState id="74" parentId="66" textModel="6047" text="Overlay">
         <components>
           <list id="4150" model="4151" action="4152"/>
           <!-- decoder.altoverlay: the box on the left, clear of the phone's navigation bar -->
           <checkbox id="4406" action="4407" model="4408" text="Show overlay on the left side"/>
-          <!-- decoder.oilwarm: a row with its value, opens page 94 -->
+          <!-- decoder.units: a row with its value, opens page 94 -->
           <list id="4540" model="4541" action="4542"/>
+          <!-- decoder.oilwarm -->
+          <checkbox id="4550" action="4551" model="4552" text="Show oil temperature until warm"/>
           <checkbox id="833" action="723" model="798" text="Show frame rate"/>
         </components>
       </hmiState>
@@ -481,7 +485,7 @@
           <list id="4147" model="4148" action="4149"/>
         </components>
       </hmiState>
-      <hmiState id="94" parentId="74" textModel="6080" text="Oil temp until warm">
+      <hmiState id="94" parentId="74" textModel="6080" text="Units">
         <components>
           <list id="4547" model="4548" action="4549"/>
         </components>

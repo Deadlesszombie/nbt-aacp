@@ -198,7 +198,7 @@ const char* const kStepFile="/fs/ram3/nbt-aa-step";
 //       page), Bring session to front (46, open-on-connect), Keep phone connected (72,
 //       maintain-bt-on, from the next boot)
 //     Display (66): Layout (69), Driver side (48), Suggested Appearance (49), Overlay (74: what
-//       nbt_decoder's box shows, 78, its side, the oil temperature until warm, 94, the frame rate)
+//       nbt_decoder's box shows, 78, its side, its units, 94, the oil temperature until warm, the frame rate)
 //     Sound (67): Listen to CarPlay / Android Auto (828 / 791, its text by the phone: ticked while the main source is
 //       ours, nbt_knob's nbt-aa-source vs nbt-aa-auxsource; a push asks nbt_knob, nbt-aa-listen, for that source and
 //       play; greyed out without a session), Audio gain (a gauge, kGain),
@@ -903,16 +903,25 @@ bool cdsNum(const char* t,const char* key,double* v){
     return e!=p+n;
 }
 // miles or kilometres, as the driver set iDrive: {"units":{ ... "distance":2 ... }}, 1 kilometres, 2 miles (BimmerGestalt's CDS
-// list; not seen in a car yet). For the menu's M View page only (settings.hpp milesNow); without a value: kilometres
+// list; 2 in a US F82, 2026-12-29). For the menu's M View page (settings.hpp milesNow; without a value: kilometres), and
+// whole in /fs/ram3/nbt-aa-units for nbt_decoder's boxes (consumption, distance, fuel, temperature)
 bool onUnits(void*,const bmw::BasicString<unsigned short>& v){
     char text[512];cdsText(v,text,sizeof(text));
     double d=0;
-    static int last=-1;
+    static char last[512];
+    if(!strcmp(text,last))return true;
+    snprintf(last,sizeof(last),"%s",text);
     const int now=cdsNum(text,"distance",&d)?(int)d:0;
-    if(now==last)return true;
-    last=now;
     ramFile(settings::kMilesFile,now==2);
-    plog("vehicle.units: distance (1 kilometres, 2 miles, 0 not said)",now);
+    const int fd=open("/fs/ram3/nbt-aa-units.new",O_WRONLY|O_CREAT|O_TRUNC,0644);   // whole for its reader
+    if(fd>=0){
+        const ssize_t n=strlen(text);
+        const bool ok=write(fd,text,n)==n;
+        close(fd);
+        if(ok)rename("/fs/ram3/nbt-aa-units.new","/fs/ram3/nbt-aa-units");
+    }
+    char line[300];snprintf(line,sizeof(line),"vehicle.units = %.240s; distance (1 kilometres, 2 miles, 0 not said)",text);
+    plog(line,now);
     return true;
 }
 // one write in place, whole for its readers, as the speed changes all the time while driving: a new file and a rename each

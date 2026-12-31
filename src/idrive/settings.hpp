@@ -73,7 +73,7 @@ enum Flag { kFlagSplit, kFlagBackOff, kFlagPanelAuto, kFlagLarge, kFlagSw, kFlag
             kFlagDebug, kFlagRestoreSource, kFlagAltOverlay, kFlagRounded, kFlagBtOn, kFlagTelCp, kFlagFavFirst,
             kFlagNavPhone, kFlagResumeOff, kFlagVoiceOff, kFlagMediaPhone, kFlagSessionLogs,
             kFlagResumeBack, kFlagPromptsMute, kFlagNavOff, kFlagSpeed, kFlag500mA, kFlagMini, kFlagCarGps,
-            kFlagWebServer, kFlagPushHome, kFlagPanelPage2, kFlagTouchpad, kFlagSshServer, kFlagMenuHome, kFlags };
+            kFlagWebServer, kFlagPushHome, kFlagPanelPage2, kFlagTouchpad, kFlagSshServer, kFlagMenuHome, kFlagOil, kFlags };
 const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start","decoder.panelsize","decoder.sw",
                                      "decoder.30fps","decoder.showfps","decoder.debuginteraction",
                                      "restore-source-off","decoder.altoverlay","carplay.rounded","maintain-bt-on",
@@ -81,7 +81,7 @@ const char* const kFlagFile[kFlags]={"split800","hold-back-off","panel-at-start"
                                      "voice-off","media-to-phone","session-logs","resume-back",
                                      "prompts-mute","cluster-nav-off","decoder.speedlimit","carplay.500ma",
                                      "mini-screen","car-gps-on","web-server","push-long-home",
-                                     "decoder.panelpage2","touchpad","ssh-server","menu-home"};
+                                     "decoder.panelpage2","touchpad","ssh-server","menu-home","decoder.oilwarm"};
 // the files "Reset values" removes besides kFlagFile: settings of older versions that nothing reads any more. Since
 // 2026-12-21 (owner: devices are chosen one by one, the cluster's options are automatic) also gate-on ("Connect
 // automatically"), wifi.off, wifi-onboard.on, bmw-to-fav8 (now bmw-app), hud-lanes, hud.on, hud-modern-3d,
@@ -127,7 +127,7 @@ const Box kBoxes[]={{712,793,kFlagBackOff,false},{721,796,kFlagSw,true},{722,797
                     {1115,1116,kFlagPromptsMute,true},{1131,1132,kFlagNavOff,false},
                     {2601,2602,kFlag500mA,true},{3001,3002,kFlagCarGps,true},
                     {3301,3302,kFlagWebServer,true},{3304,3305,kFlagSshServer,true},{4404,4405,kFlagSpeed,true},
-                    {4407,4408,kFlagAltOverlay,true}};
+                    {4407,4408,kFlagAltOverlay,true},{4551,4552,kFlagOil,true}};
 const int kBoxCount=sizeof(kBoxes)/sizeof(kBoxes[0]);
 // "Forward buttons" (page 50): a list, each row a tick of its own (its flag there: ticked), its name and what it does
 struct Forward { Flag flag; const char* title; const char* about; };
@@ -223,11 +223,11 @@ const char* const kDelayValues[]={"0","3","5","8","10"};
 const char* const kDelayShown[]={"Off","3 seconds","5 seconds","8 seconds","10 seconds"};
 const char* const kDelayLine="For overtaking: directions wait this long";
 const char* const kDelayAbout[]={"Directions cover the readout at once",kDelayLine,kDelayLine,kDelayLine,kDelayLine};
-// nbt_decoder (decoder.oilwarm): until which temperature it shows the oil's, and the unit it shows it in
-const char* const kOilValues[]={"off","80C","176F"};
-const char* const kOilShown[]={"Off","To 80 \xc2\xb0" "C","To 176 \xc2\xb0" "F"};
-const char* const kOilAbout[]={"Never show the oil temperature","In Celsius until the oil is warm",
-                               "In Fahrenheit until the oil is warm"};
+// the units of nbt_decoder's info box and oil box (decoder.units)
+const char* const kBoxUnitsValues[]={"auto","us","uk","metric"};
+const char* const kBoxUnitsShown[]={"Automatic","US","UK","Metric"};
+const char* const kBoxUnitsAbout[]={"As set in iDrive, metric if the car does not say","\xc2\xb0" "F, miles, mph, mpg and gallons",
+                                    "\xc2\xb0" "C, miles, mph, mpg and litres","\xc2\xb0" "C, km, km/h, L/100km and litres"};
 const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46,false,kOpenValues,kOpenShown,kOpenShown,kOpenAbout},
                          {"drive-side","Driver side",3,0,4020,48,false,kSideValues,kSideShown,kSideTitles,kSideAbout},
                          {"color-scheme","Suggested Appearance",3,0,4040,49,false,kSchemeValues,kSchemeShown,kSchemeShown,kSchemeAbout},
@@ -241,7 +241,7 @@ const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46
                          {"cluster-near-speed","Higher speed from",8,4,4210,91,false,kCutValues,kCutShown,kCutShown,kCutAbout},
                          {"cluster-m-delay","Delay after switch",5,0,4220,92,false,kDelayValues,kDelayShown,kDelayShown,kDelayAbout},
                          {"cluster-near-units","Units",3,0,4240,95,false,kUnitsValues,kUnitsShown,kUnitsShown,kUnitsAbout},
-                         {"decoder.oilwarm","Oil temp until warm",3,0,4540,94,false,kOilValues,kOilShown,kOilShown,kOilAbout}};
+                         {"decoder.units","Units",4,0,4540,94,false,kBoxUnitsValues,kBoxUnitsShown,kBoxUnitsShown,kBoxUnitsAbout}};
 const int kChoiceCount=sizeof(kChoices)/sizeof(kChoices[0]);
 // "Overlay" opens page 74, whose first row (a name and its value, as the rows above) opens the options' page 78;
 // ids as a row's from its base
@@ -265,7 +265,7 @@ static inline unsigned choiceListAction(const Choice& c) { return c.base+9; }
 //     cluster's overlay menu: None = no panel-at-start; All = decoder.panelsize "full"; Vehicle = decoder.panelpage2
 //     (the small box on its second page); Trip = neither. The session that runs follows at once
 //     (/fs/ram3/nbt-aa-panel-off, nbt-aa-panel-page2).
-const int kAudioSourceChoice=3, kLayoutChoice=4, kBtChoice=5, kOverlayChoice=6, kNearChoice=8, kFastChoice=9, kCutChoice=10, kUnitsChoice=12, kOilChoice=13;   // indexes in kChoices
+const int kAudioSourceChoice=3, kLayoutChoice=4, kBtChoice=5, kOverlayChoice=6, kNearChoice=8, kFastChoice=9, kCutChoice=10, kUnitsChoice=12, kBoxUnitsChoice=13;   // indexes in kChoices
 // "Audio gain" (Sound, user 2026-12-08): a gauge (component 930).
 // Its raGaugeModel 933 holds the level in dB (-24 .. +24, increment 3, as the XML says); its changeAction 1111 fires
 // on every rotary step so the plugin writes kGainLive in RAM (polled every 50 ms by cp_audio / aa_media_out) and
@@ -337,7 +337,6 @@ static inline int choiceGet(const Choice& c) {
     }
     if(c.base==kChoices[kFastChoice].base&&*b>='0'&&*b<='9')return atoi(b)==0?c.n-1:nearestValue(c,atoi(b),2,c.n-2);
     if(c.base==kChoices[kCutChoice].base){const int v=atoi(b);return v<20||v>300?c.def:nearestValue(c,v,0,c.n-1);}   // as nbt_cluster takes it
-    if(c.base==kChoices[kOilChoice].base)return strchr(b,'F')||strchr(b,'f')?2:1;   // another temperature written by hand: its unit's row
     for(int i=0;i<c.n;++i){const size_t l=strlen(c.values[i]);if(!strncmp(b,c.values[i],l)&&(b[l]=='\n'||b[l]==0||b[l]=='\r'))return i;}
     return c.def;
 }
