@@ -7,6 +7,22 @@ This is my own **unofficial test build** of [valinet/nbt-aacp](https://github.co
 
 There is no installer for this build on GitHub. The install steps and downloads further down are for the main build and don't include what is listed here.
 
+## Where it stands
+
+As of December 31, 2026. Four of my changes are pull requests on the main build, and none of them is merged yet. Until its next normal release, planned for around January 4, [mostly fixes go in there](https://github.com/valinet/nbt-aacp/issues/408), so these may have to wait.
+
+| Pull request | What it does | State | Left to do |
+|---|---|---|---|
+| [#566](https://github.com/valinet/nbt-aacp/pull/566) | Lanes in the cluster while the HUD is on | Open | Nothing |
+| [#569](https://github.com/valinet/nbt-aacp/pull/569) | M View: the readout stays until a turn is near | Open | Nothing |
+| [#568](https://github.com/valinet/nbt-aacp/pull/568) | Units of the info box | Draft | See gallons with Automatic in the car |
+| [#567](https://github.com/valinet/nbt-aacp/pull/567) | Oil temperature until warm | Draft | Goes in after #568, because it uses its units |
+| Not open yet | Lanes on the HUD | Waiting | See the white row in the car. It builds on #566 |
+
+- **In my car now:** my build from December 31 on pre-release 215. I drove it for 47 minutes with the log running, with no crash.
+- **Next in the car:** a newer build with the white lane row on the HUD, gallons with Automatic units and the lower oil limit for the red box. These three are only tested on a PC so far.
+- **Still to test:** the bigger sound packages, and whether the trip distance comes in miles or in kilometers.
+
 ## What I added
 
 | Feature | Where to set it | Default | Tested in my car? |
@@ -19,7 +35,7 @@ There is no installer for this build on GitHub. The install steps and downloads 
 | **Lanes on the HUD** | File `m-car` or `lanes-fit` | Off | Yes, parked with 8 lanes, and driving. The white row: not yet |
 | **Oil temperature until warm:** a small box over the phone's picture | Settings > Display > Overlay > Show oil temperature until warm | Off | Yes, from a cold start until it is warm. The red box: only on the PC |
 | **Units of the info box and the oil box:** °F, miles, mph, mpg and gallons, or metric, or UK | Settings > Display > Overlay > Units | As set in iDrive | Yes, set to US. Gallons with Automatic: not yet |
-| **Bigger sound packages:** a test for [issue 408](https://github.com/valinet/nbt-aacp/issues/408), to see if they save CPU time (Nunovaz9117's idea) | Empty file `audio-8192` in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/`, then restart | Off | **Not yet** |
+| **Bigger sound packages:** a test for [issue 408](https://github.com/valinet/nbt-aacp/issues/408), to see if they save CPU time (Nunovaz9117's idea, who drove a test build of the main project with them: clean sound, about 0.4% of a CPU thread less) | Empty file `audio-8192` in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/`, then restart | Off | **Not yet** |
 
 **Other cars stay as they are.** I can only test in my F82, so the changes to the HUD and the cluster are off in every other car until someone switches them on by hand, with an empty file in `/var/opt/hmi/data/rw/NbtAndroidAutoRT/`:
 - `m-car`: this is an M car. M View and the lanes, as in my car.
@@ -69,19 +85,21 @@ Now the box and the oil temperature follow iDrive's units by default (the car sa
 ## What it is based on
 - The main build's [pre-release 215](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.31.215-01e6d7f4).
 - It already has the HUD and cluster arrow fixes by [logisk](https://github.com/logisk) and [ghreyy59](https://github.com/ghreyy59) from [#396](https://github.com/valinet/nbt-aacp/pull/396). My part in those was the trace and the car tests in [discussion 268](https://github.com/valinet/nbt-aacp/discussions/268).
-- [Every change compared with pre-release 215](https://github.com/Deadlesszombie/nbt-aacp/compare/01e6d7f45f4799a2b09f236666813b266265db1f...test-build)
+- [Every change compared with pre-release 215](https://github.com/Deadlesszombie/nbt-aacp/compare/01e6d7f45f4799a2b09f236666813b266265db1f...test-build), with the main build's newer README and docs in it too
 
 ### One branch for each change
-This branch has everything together. Each change also has its own branch on the main build's pre-release 215, so it can become a pull request once it's tested in the car.
+This branch has everything together. Each change also has its own branch on the main build's pre-release 215, so it can be a pull request of its own.
 
-| Branch | What's in it | Needs | Tested in my car? |
-|---|---|---|---|
-| [lanes-in-cluster](https://github.com/Deadlesszombie/nbt-aacp/tree/lanes-in-cluster) | Lanes in the cluster while the HUD is on | Nothing | Yes, parked and on a drive |
-| [lanes-on-hud](https://github.com/Deadlesszombie/nbt-aacp/tree/lanes-on-hud) | Lanes on the HUD | lanes-in-cluster | Yes. The white color instead of orange: not yet |
-| [m-view](https://github.com/Deadlesszombie/nbt-aacp/tree/m-view) | M View by distance and speed, the delay, miles or kilometres | Nothing | Yes, all parts, on a drive |
-| [overlay-units](https://github.com/Deadlesszombie/nbt-aacp/tree/overlay-units) | Units of the info box | Nothing | US yes. Automatic with gallons: not yet |
-| [oil-temperature](https://github.com/Deadlesszombie/nbt-aacp/tree/oil-temperature) | The oil box and its red warning | overlay-units | Yes. The red warning never came up |
-| [sound-packages](https://github.com/Deadlesszombie/nbt-aacp/tree/sound-packages) | Bigger sound packages for issue 408 | Nothing | Not yet |
+| Branch | What's in it | Needs | Tested in my car? | Pull request |
+|---|---|---|---|---|
+| [lanes-in-cluster](https://github.com/Deadlesszombie/nbt-aacp/tree/lanes-in-cluster) | Lanes in the cluster while the HUD is on | Nothing | Yes, parked and on a drive | [#566](https://github.com/valinet/nbt-aacp/pull/566), open |
+| [lanes-on-hud](https://github.com/Deadlesszombie/nbt-aacp/tree/lanes-on-hud) | Lanes on the HUD | lanes-in-cluster | Yes. The white color instead of orange: not yet | Not open yet |
+| [m-view](https://github.com/Deadlesszombie/nbt-aacp/tree/m-view) | M View by distance and speed, the delay, miles or kilometres | Nothing | Yes, all parts, on a drive | [#569](https://github.com/valinet/nbt-aacp/pull/569), open |
+| [overlay-units](https://github.com/Deadlesszombie/nbt-aacp/tree/overlay-units) | Units of the info box | Nothing | US yes. Automatic with gallons: not yet | [#568](https://github.com/valinet/nbt-aacp/pull/568), draft |
+| [oil-temperature](https://github.com/Deadlesszombie/nbt-aacp/tree/oil-temperature) | The oil box and its red warning | overlay-units | Yes. The red warning never came up | [#567](https://github.com/valinet/nbt-aacp/pull/567), draft |
+| [sound-packages](https://github.com/Deadlesszombie/nbt-aacp/tree/sound-packages) | Bigger sound packages for issue 408 | Nothing | Not yet | None planned while it's a test |
+
+m-view changes some of the same lines as the other three with a pull request, so whichever goes in later gets a small update.
 
 ### My posts and tests
 Oldest first, dates in US Eastern time.
@@ -104,7 +122,11 @@ Oldest first, dates in US Eastern time.
 | Dec 27 | [Lane width and the speed limit sign](https://github.com/valinet/nbt-aacp/discussions/268#discussioncomment-20813550) | Which photos come next. The speed limit sign is cut off in M2 |
 | Dec 27 | [My wireless adapter](https://github.com/valinet/nbt-aacp/pull/407#issuecomment-8134311168) | About two weeks with the Spedal 2-in-1, now in the [wireless guide](docs/WIRELESS.md) |
 | Dec 27 | [Switching by speed, with the code](https://github.com/valinet/nbt-aacp/discussions/102#discussioncomment-20813917) | How the speed part of this build works, for the arrow discussion of another cluster |
+| Dec 28 | [Where Android Auto's CPU time goes](https://github.com/valinet/nbt-aacp/issues/408#issuecomment-8153799573) | Numbers from my car on the cable, parked, for issue 408 |
 | Dec 31 | [#566: lanes in the cluster](https://github.com/valinet/nbt-aacp/pull/566) | My first pull request here, from the branch lanes-in-cluster |
+| Dec 31 | [#567: oil temperature until warm](https://github.com/valinet/nbt-aacp/pull/567) | Draft, from the branch oil-temperature |
+| Dec 31 | [#568: units of the info box](https://github.com/valinet/nbt-aacp/pull/568) | Draft, from the branch overlay-units |
+| Dec 31 | [#569: M View by distance and speed](https://github.com/valinet/nbt-aacp/pull/569) | From the branch m-view. It comes from discussion 268 |
 
 ## My car
 
